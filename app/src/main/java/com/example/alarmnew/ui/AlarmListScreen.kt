@@ -1,0 +1,132 @@
+package com.example.alarmnew.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.example.alarmnew.R
+import com.example.alarmnew.alarm.Alarm
+import com.example.alarmnew.alarm.AlarmDay
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AlarmListScreen(
+    alarms: List<Alarm>,
+    onAdd: () -> Unit,
+    onEdit: (Alarm) -> Unit,
+    onEnabledChange: (Alarm, Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings),
+                            contentDescription = stringResource(R.string.settings),
+                        )
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAdd) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = stringResource(R.string.add_alarm),
+                )
+            }
+        },
+    ) { innerPadding ->
+        if (alarms.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.no_alarms),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 88.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(alarms.sortedWith(compareBy(Alarm::hour, Alarm::minute, Alarm::id)), key = Alarm::id) { alarm ->
+                    AlarmCard(
+                        alarm = alarm,
+                        onClick = { onEdit(alarm) },
+                        onEnabledChange = { onEnabledChange(alarm, it) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onEnabledChange: (Boolean) -> Unit) {
+    val time = stringResource(R.string.alarm_time_format, alarm.hour, alarm.minute)
+    val repeat = when (alarm.repeatDays) {
+        emptySet<AlarmDay>() -> stringResource(R.string.once)
+        AlarmDay.entries.toSet() -> stringResource(R.string.daily)
+        setOf(AlarmDay.SATURDAY, AlarmDay.SUNDAY) -> stringResource(R.string.weekends)
+        AlarmDay.entries.take(5).toSet() -> stringResource(R.string.weekdays)
+        else -> {
+            val dayLabels = dayLabels()
+            AlarmDay.entries.filter { it in alarm.repeatDays }.joinToString(", ") { dayLabels[it.ordinal] }
+        }
+    }
+    val switchDescription = stringResource(R.string.alarm_switch, time, repeat)
+
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(time, style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    repeat,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = alarm.enabled,
+                onCheckedChange = onEnabledChange,
+                modifier = Modifier.semantics { contentDescription = switchDescription },
+            )
+        }
+    }
+}
