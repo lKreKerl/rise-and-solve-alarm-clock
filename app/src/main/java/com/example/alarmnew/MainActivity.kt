@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import com.example.alarmnew.alarm.AlarmController
+import com.example.alarmnew.alarm.RingingService
 import com.example.alarmnew.ui.AlarmAccess
 import com.example.alarmnew.ui.AlarmApp
 import com.example.alarmnew.ui.theme.AlarmNewTheme
@@ -35,11 +36,15 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         controller.scheduleEnabled()
+        val notifications = getSystemService(NotificationManager::class.java)
         missingAccess = when {
             !controller.canSchedule() -> AlarmAccess.Exact
             !NotificationManagerCompat.from(this).areNotificationsEnabled() -> AlarmAccess.Notifications
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                notifications.getNotificationChannel(RingingService.CHANNEL_ID)?.importance ==
+                NotificationManager.IMPORTANCE_NONE -> AlarmAccess.Channel
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                !getSystemService(NotificationManager::class.java).canUseFullScreenIntent() -> AlarmAccess.FullScreen
+                !notifications.canUseFullScreenIntent() -> AlarmAccess.FullScreen
             else -> null
         }
     }
@@ -53,6 +58,9 @@ class MainActivity : ComponentActivity() {
             } else {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri)
             }
+            AlarmAccess.Channel -> Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, RingingService.CHANNEL_ID)
             AlarmAccess.FullScreen -> Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, appUri)
         }
         try {

@@ -23,6 +23,7 @@
     <string name="allow_alarm_access">Разрешить</string>
     <string name="exact_alarm_access">Разрешите точные будильники в настройках Android.</string>
     <string name="alarm_notification_access">Включите уведомления, чтобы видеть сигнал будильника.</string>
+    <string name="alarm_channel_access">Включите канал «Срабатывание будильника», чтобы видеть сигнал.</string>
     <string name="alarm_full_screen_access">Разрешите показ будильника на заблокированном экране.</string>
 
     <string-array name="alarm_days">

@@ -102,7 +102,7 @@ class RingingService : Service() {
 
     internal companion object {
         private const val NOTIFICATION_ID = 1
-        private const val CHANNEL_ID = "ringing_alarms"
+        const val CHANNEL_ID = "ringing_alarms"
         private const val ACTION_START = "com.example.alarmnew.action.START_RINGING"
         private const val ACTION_DISMISS = "com.example.alarmnew.action.DISMISS_RINGING"
         private const val EXTRA_HOUR = "hour"

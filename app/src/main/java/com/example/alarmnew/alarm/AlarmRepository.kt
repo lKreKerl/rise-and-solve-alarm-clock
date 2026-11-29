@@ -2,13 +2,24 @@ package com.example.alarmnew.alarm
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.UserManager
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
 internal class AlarmRepository(context: Context) {
-    private val preferences = context.getSharedPreferences("alarms", Context.MODE_PRIVATE)
+    private val preferences = context.createDeviceProtectedStorageContext()
+        .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+    init {
+        val userManager = context.getSystemService(UserManager::class.java)
+        if (!context.isDeviceProtectedStorage && userManager.isUserUnlocked &&
+            !preferences.getBoolean(LEGACY_IMPORTED, false)
+        ) {
+            importLegacyAlarms(context)
+        }
+    }
 
     fun load(): List<Alarm> = preferences.all.mapNotNull { (id, value) -> decode(id, value) }
 
@@ -18,6 +29,18 @@ internal class AlarmRepository(context: Context) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> onChange() }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    private fun importLegacyAlarms(context: Context) {
+        val legacy = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val editor = preferences.edit()
+        legacy.all.forEach { (id, value) ->
+            if (!preferences.contains(id)) {
+                val alarm = decode(id, value) ?: return@forEach
+                editor.putString(id, encode(alarm.copy(scheduledAtMillis = null)))
+            }
+        }
+        editor.putBoolean(LEGACY_IMPORTED, true).apply()
     }
 
     private fun decode(id: String, value: Any?): Alarm? {
@@ -44,16 +67,23 @@ internal class AlarmRepository(context: Context) {
     }
 
     fun save(alarm: Alarm) {
-        val data = JSONObject()
-            .put("hour", alarm.hour)
-            .put("minute", alarm.minute)
-            .put("repeatDays", JSONArray(alarm.repeatDays.map { it.name }))
-            .put("enabled", alarm.enabled)
-            .put("scheduledAtMillis", alarm.scheduledAtMillis)
-        preferences.edit().putString(alarm.id, data.toString()).apply()
+        preferences.edit().putString(alarm.id, encode(alarm)).apply()
     }
 
     fun delete(alarm: Alarm) {
         preferences.edit().remove(alarm.id).apply()
+    }
+
+    private fun encode(alarm: Alarm): String = JSONObject()
+        .put("hour", alarm.hour)
+        .put("minute", alarm.minute)
+        .put("repeatDays", JSONArray(alarm.repeatDays.map { it.name }))
+        .put("enabled", alarm.enabled)
+        .put("scheduledAtMillis", alarm.scheduledAtMillis)
+        .toString()
+
+    private companion object {
+        const val PREFERENCES_NAME = "alarms"
+        const val LEGACY_IMPORTED = "legacy_imported"
     }
 }

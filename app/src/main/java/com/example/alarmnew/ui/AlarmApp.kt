@@ -27,6 +27,7 @@ private enum class Screen { Alarms, Editor, Settings }
 internal enum class AlarmAccess(val message: Int) {
     Exact(R.string.exact_alarm_access),
     Notifications(R.string.alarm_notification_access),
+    Channel(R.string.alarm_channel_access),
     FullScreen(R.string.alarm_full_screen_access),
 }
 
