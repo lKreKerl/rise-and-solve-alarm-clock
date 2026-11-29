@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,6 +43,8 @@ import com.example.alarmnew.alarm.AlarmDay
 @Composable
 internal fun AlarmListScreen(
     alarms: List<Alarm>,
+    missingAccess: AlarmAccess?,
+    onOpenAccess: (AlarmAccess) -> Unit,
     onAdd: () -> Unit,
     onEdit: (Alarm) -> Unit,
     onEnabledChange: (Alarm, Boolean) -> Unit,
@@ -87,6 +90,18 @@ internal fun AlarmListScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (missingAccess != null && alarms.any { it.enabled }) {
+                    item {
+                        Card {
+                            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                Text(stringResource(missingAccess.message))
+                                TextButton(onClick = { onOpenAccess(missingAccess) }, modifier = Modifier.align(Alignment.End)) {
+                                    Text(stringResource(R.string.allow_alarm_access))
+                                }
+                            }
+                        }
+                    }
+                }
                 items(alarms.sortedWith(compareBy(Alarm::hour, Alarm::minute, Alarm::id)), key = Alarm::id) { alarm ->
                     AlarmCard(
                         alarm = alarm,

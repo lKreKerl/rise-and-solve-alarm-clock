@@ -9,6 +9,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,13 +20,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.Alarm
-import com.example.alarmnew.alarm.AlarmRepository
+import com.example.alarmnew.alarm.AlarmController
 
 private enum class Screen { Alarms, Editor, Settings }
 
+internal enum class AlarmAccess(val message: Int) {
+    Exact(R.string.exact_alarm_access),
+    Notifications(R.string.alarm_notification_access),
+    FullScreen(R.string.alarm_full_screen_access),
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AlarmApp(repository: AlarmRepository) {
+internal fun AlarmApp(controller: AlarmController, missingAccess: AlarmAccess?, onOpenAccess: (AlarmAccess) -> Unit) {
+    val repository = controller.repository
     var alarms by remember(repository) { mutableStateOf(repository.load()) }
     var screen by rememberSaveable { mutableStateOf(Screen.Alarms) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -40,9 +48,9 @@ internal fun AlarmApp(repository: AlarmRepository) {
         screen = Screen.Editor
     }
 
-    fun saveAlarm(alarm: Alarm) {
-        repository.save(alarm)
-        alarms = repository.load()
+    DisposableEffect(repository) {
+        val stopObserving = repository.observe { alarms = repository.load() }
+        onDispose(stopObserving)
     }
 
     BackHandler(enabled = screen != Screen.Alarms, onBack = ::goBack)
@@ -50,9 +58,11 @@ internal fun AlarmApp(repository: AlarmRepository) {
     when (screen) {
         Screen.Alarms -> AlarmListScreen(
             alarms = alarms,
+            missingAccess = missingAccess,
+            onOpenAccess = onOpenAccess,
             onAdd = { openEditor(null) },
             onEdit = ::openEditor,
-            onEnabledChange = { alarm, enabled -> saveAlarm(alarm.copy(enabled = enabled)) },
+            onEnabledChange = { alarm, enabled -> controller.save(alarm.copy(enabled = enabled)) },
             onOpenSettings = { screen = Screen.Settings },
         )
 
@@ -60,12 +70,11 @@ internal fun AlarmApp(repository: AlarmRepository) {
             alarm = alarms.firstOrNull { it.id == editingId },
             onBack = ::goBack,
             onSave = { alarm ->
-                saveAlarm(alarm)
+                controller.save(alarm)
                 goBack()
             },
             onDelete = { alarm ->
-                repository.delete(alarm)
-                alarms = repository.load()
+                controller.delete(alarm)
                 goBack()
             },
         )

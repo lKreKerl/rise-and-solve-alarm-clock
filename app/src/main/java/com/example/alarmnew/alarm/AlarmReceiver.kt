@@ -1,0 +1,34 @@
+package com.example.alarmnew.alarm
+
+import android.app.AlarmManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val controller = AlarmController(context)
+        when (intent.action) {
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                controller.scheduleEnabled(onlyMissing = false)
+            }
+
+            ACTION_RING -> {
+                val id = intent.data?.lastPathSegment ?: return
+                val triggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT, -1)
+                val alarm = controller.consume(id, triggerAt) ?: return
+                try {
+                    RingingService.start(context, alarm)
+                } catch (exception: IllegalStateException) {
+                    Log.e("AlarmReceiver", "Android could not start the alarm", exception)
+                }
+            }
+        }
+    }
+
+    internal companion object {
+        const val ACTION_RING = "com.example.alarmnew.action.RING"
+        const val EXTRA_TRIGGER_AT = "triggerAt"
+    }
+}
