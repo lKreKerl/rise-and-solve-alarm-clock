@@ -22,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +55,7 @@ import com.example.alarmnew.ui.theme.liquidGlassEnabled
 @Composable
 internal fun AlarmListScreen(
     alarms: List<Alarm>,
+    snackbar: SnackbarHostState,
     missingAccess: AlarmAccess?,
     onOpenAccess: (AlarmAccess) -> Unit,
     onAdd: () -> Unit,
@@ -67,19 +70,23 @@ internal fun AlarmListScreen(
         modifier = Modifier.fillMaxSize(),
         containerColor = alarmScreenColor(),
         contentColor = MaterialTheme.colorScheme.onBackground,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                colors = alarmTopBarColors(),
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_settings),
-                            contentDescription = stringResource(R.string.settings),
-                        )
-                    }
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.app_name)) },
+                    colors = alarmTopBarColors(),
+                    actions = {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = stringResource(R.string.settings),
+                            )
+                        }
+                    },
+                )
+                NearestAlarm(alarms, Modifier.padding(horizontal = 16.dp))
+            }
         },
         floatingActionButton = {
             FloatingActionButton(

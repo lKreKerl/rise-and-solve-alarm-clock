@@ -20,6 +20,7 @@ import com.example.alarmnew.R
 class RingingService : Service() {
     private val signal by lazy { AlarmSignal(this) }
     private var displayedAlarm: RingingAlarm? = null
+    private var musicMuted = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -27,12 +28,18 @@ class RingingService : Service() {
         val active = RingingState.alarm.value
         when {
             intent?.action == ACTION_START && active != null -> {
+                musicMuted = false
                 showAlarm(active)
                 signal.start(active.ringtoneUri)
             }
 
             intent?.action == ACTION_DISMISS && active != null && intent.matches(active) -> {
                 if (active.tasks.isEmpty() || intent.getBooleanExtra(EXTRA_TASKS_COMPLETED, false)) finishAlarm(startId)
+            }
+
+            intent?.action == ACTION_MUTE_MUSIC && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
+                musicMuted = true
+                signal.stopAudio()
             }
 
             intent?.action == ACTION_SNOOZE && active != null && active.snoozeEnabled && intent.matches(active) -> {
@@ -55,7 +62,8 @@ class RingingService : Service() {
         val next = RingingState.advance()
         Log.d("RingingService", "Alarm finished, another is waiting: ${next != null}")
         if (next != null) {
-            if (displayedAlarm?.ringtoneUri != next.ringtoneUri) signal.changeRingtone(next.ringtoneUri)
+            if (musicMuted || displayedAlarm?.ringtoneUri != next.ringtoneUri) signal.changeRingtone(next.ringtoneUri)
+            musicMuted = false
             showAlarm(next, launchFullScreen = false)
         } else {
             signal.stop()
@@ -118,6 +126,7 @@ class RingingService : Service() {
         private const val ACTION_START = "com.example.alarmnew.action.START_RINGING"
         private const val ACTION_DISMISS = "com.example.alarmnew.action.DISMISS_RINGING"
         private const val ACTION_SNOOZE = "com.example.alarmnew.action.SNOOZE_RINGING"
+        private const val ACTION_MUTE_MUSIC = "com.example.alarmnew.action.MUTE_MUSIC"
         private const val EXTRA_TASKS_COMPLETED = "tasksCompleted"
 
         fun start(context: Context, alarm: RingingAlarm) {
@@ -139,6 +148,10 @@ class RingingService : Service() {
 
         fun snooze(context: Context, alarm: RingingAlarm) {
             context.startService(serviceIntent(context, ACTION_SNOOZE, alarm))
+        }
+
+        fun muteMusic(context: Context, alarm: RingingAlarm) {
+            context.startService(serviceIntent(context, ACTION_MUTE_MUSIC, alarm))
         }
 
         private fun serviceIntent(context: Context, action: String, alarm: RingingAlarm) =

@@ -11,9 +11,9 @@ internal class AlarmController(context: Context) {
 
     fun canSchedule() = scheduler.canSchedule()
 
-    fun save(alarm: Alarm) {
+    fun save(alarm: Alarm): Alarm {
         scheduler.cancel(alarm.id, snoozed = true)
-        scheduleRegular(alarm.copy(snoozedUntilMillis = null), System.currentTimeMillis())
+        return scheduleRegular(alarm.copy(snoozedUntilMillis = null), System.currentTimeMillis())
     }
 
     private fun scheduleRegular(alarm: Alarm, afterMillis: Long): Alarm {

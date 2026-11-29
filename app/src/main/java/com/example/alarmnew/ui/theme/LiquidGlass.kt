@@ -37,27 +37,27 @@ internal fun LiquidGlassBackdrop(enabled: Boolean, dark: Boolean, content: @Comp
     val glass = if (!enabled) null else if (dark) {
         GlassColors(
             fill = Brush.linearGradient(
-                0f to Color.White.copy(alpha = 0.16f),
-                0.46f to scheme.surface.copy(alpha = 0.56f),
-                1f to accent.copy(alpha = 0.15f),
+                0f to Color.White.copy(alpha = 0.12f),
+                0.46f to scheme.surface.copy(alpha = 0.24f),
+                1f to accent.copy(alpha = 0.09f),
             ),
             edge = Brush.linearGradient(
-                0f to Color.White.copy(alpha = 0.43f),
-                0.50f to Color.White.copy(alpha = 0.12f),
-                1f to accent.copy(alpha = 0.35f),
+                0f to Color.White.copy(alpha = 0.59f),
+                0.50f to Color.White.copy(alpha = 0.13f),
+                1f to accent.copy(alpha = 0.50f),
             ),
         )
     } else {
         GlassColors(
             fill = Brush.linearGradient(
-                0f to Color.White.copy(alpha = 0.78f),
-                0.52f to Color.White.copy(alpha = 0.39f),
-                1f to scheme.primaryContainer.copy(alpha = 0.42f),
+                0f to Color.White.copy(alpha = 0.54f),
+                0.52f to Color.White.copy(alpha = 0.15f),
+                1f to scheme.primaryContainer.copy(alpha = 0.20f),
             ),
             edge = Brush.linearGradient(
                 0f to Color.White.copy(alpha = 0.98f),
-                0.46f to Color.White.copy(alpha = 0.62f),
-                1f to accent.copy(alpha = 0.27f),
+                0.46f to Color.White.copy(alpha = 0.40f),
+                1f to accent.copy(alpha = 0.36f),
             ),
         )
     }
@@ -67,7 +67,7 @@ internal fun LiquidGlassBackdrop(enabled: Boolean, dark: Boolean, content: @Comp
             if (enabled) {
                 Canvas(Modifier.matchParentSize()) {
                     if (size.minDimension <= 0f) return@Canvas
-                    val glow = if (dark) 0.31f else 0.30f
+                    val glow = if (dark) 0.38f else 0.37f
                     drawRect(
                         Brush.linearGradient(
                             listOf(lerp(background, accent, 0.09f), background, lerp(background, secondaryLight, 0.14f)),

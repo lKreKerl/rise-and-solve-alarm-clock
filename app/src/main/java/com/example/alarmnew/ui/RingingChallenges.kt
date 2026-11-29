@@ -1,12 +1,13 @@
 package com.example.alarmnew.ui
 
-import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -23,92 +24,112 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.AlarmTask
+import com.example.alarmnew.alarm.ArithmeticDifficulty
 import com.example.alarmnew.alarm.RingingAlarm
-import kotlinx.coroutines.delay
+import com.example.alarmnew.alarm.TaskDifficulty
+import com.example.alarmnew.alarm.memorySequence
+import com.example.alarmnew.alarm.newProblem
 import kotlin.random.Random
 
 @Composable
-internal fun RingingChallenges(alarm: RingingAlarm, onComplete: () -> Unit) {
+internal fun RingingChallenges(alarm: RingingAlarm, onTaskSolved: () -> Unit, onComplete: () -> Unit) {
     var taskIndex by rememberSaveable { mutableStateOf(0) }
     val task = alarm.tasks[taskIndex]
     val next: () -> Unit = {
         if (taskIndex == alarm.tasks.lastIndex) {
             onComplete()
         } else {
+            if (taskIndex == 0) onTaskSolved()
             taskIndex += 1
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.task_progress, taskIndex + 1, alarm.tasks.size))
+        if (alarm.tasks.size > 1) Text(stringResource(R.string.task_progress, taskIndex + 1, alarm.tasks.size))
         Text(stringResource(task.title), style = MaterialTheme.typography.titleLarge)
         key(task) {
             when (task) {
-                AlarmTask.ADDITION -> AdditionChallenge(alarm.taskSettings.additionCount, next)
-                AlarmTask.MEMORY -> MemoryChallenge(alarm.taskSettings.memoryLength, next)
-                AlarmTask.CHASE -> ChaseChallenge(alarm.taskSettings.chaseTaps, next)
+                AlarmTask.ADDITION -> AdditionChallenge(alarm.taskSettings.arithmeticDifficulty, alarm.taskSettings.additionCount, next)
+                AlarmTask.MEMORY -> MemoryChallenge(
+                    alarm.taskSettings.memoryDifficulty, alarm.taskSettings.memoryLength, alarm.taskSettings.memoryRounds, next,
+                )
+                AlarmTask.CHASE -> ChaseChallenge(alarm.taskSettings.chaseDifficulty, alarm.taskSettings.chaseTaps, next)
             }
         }
     }
 }
 
 @Composable
-private fun AdditionChallenge(count: Int, onComplete: () -> Unit) {
-    var first by rememberSaveable { mutableStateOf(Random.nextInt(10)) }
-    var second by rememberSaveable { mutableStateOf(Random.nextInt(10)) }
+private fun AdditionChallenge(difficulty: ArithmeticDifficulty, count: Int, onComplete: () -> Unit) {
+    var problem by rememberSaveable { mutableStateOf(difficulty.newProblem()) }
     var round by rememberSaveable { mutableStateOf(1) }
     var answer by rememberSaveable { mutableStateOf("") }
     var wrong by rememberSaveable { mutableStateOf(false) }
     if (count > 1) Text(stringResource(R.string.task_progress, round, count))
-    Text(stringResource(R.string.addition_prompt, first, second), style = MaterialTheme.typography.headlineMedium)
-    NumericAnswer(answer, wrong, { answer = it.filter(Char::isDigit).take(2); wrong = false }) {
-        if (answer.toIntOrNull() != first + second) {
+    Text(stringResource(R.string.arithmetic_prompt, problem.expression), style = MaterialTheme.typography.headlineMedium)
+    NumericAnswer(answer, wrong, { answer = it.filter(Char::isDigit).take(5); wrong = false }) {
+        if (answer.toIntOrNull() != problem.answer) {
             wrong = true
         } else if (round == count) {
             onComplete()
         } else {
             round += 1
-            first = Random.nextInt(10)
-            second = Random.nextInt(10)
+            problem = difficulty.newProblem()
             answer = ""
         }
     }
 }
 
 @Composable
-private fun MemoryChallenge(length: Int, onComplete: () -> Unit) {
-    fun newDigits() = buildString { repeat(length) { append(Random.nextInt(10)) } }
-    var digits by rememberSaveable { mutableStateOf(newDigits()) }
-    var revealUntil by rememberSaveable { mutableStateOf(SystemClock.elapsedRealtime() + 4_000L) }
-    var revealed by rememberSaveable { mutableStateOf(true) }
-    var answer by rememberSaveable { mutableStateOf("") }
+private fun MemoryChallenge(difficulty: TaskDifficulty, length: Int, rounds: Int, onComplete: () -> Unit) {
+    val side = difficulty.boardSize
+    fun newPattern() = ArrayList(memorySequence(side * side, length))
+    var pattern by rememberSaveable { mutableStateOf(newPattern()) }
+    var playback by rememberSaveable { mutableStateOf(0) }
+    var showing by rememberSaveable { mutableStateOf(true) }
+    var highlighted by rememberSaveable { mutableStateOf<Int?>(null) }
+    var progress by rememberSaveable { mutableStateOf(0) }
+    var round by rememberSaveable { mutableStateOf(1) }
     var retry by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(revealUntil) {
-        delay((revealUntil - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
-        revealed = false
+    LaunchedEffect(playback) {
+        if (!showing) return@LaunchedEffect
+        highlighted = null
+        playMemoryPattern(pattern, difficulty.flashMillis) { highlighted = it }
+        showing = false
     }
 
-    if (revealed) {
-        Text(stringResource(if (retry) R.string.memory_retry else R.string.memory_remember))
-        Text(digits, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
-    } else {
-        Text(stringResource(R.string.memory_recall))
-        NumericAnswer(answer, false, { answer = it.filter(Char::isDigit).take(length) }) {
-            if (answer == digits) {
+    if (rounds > 1) Text(stringResource(R.string.task_progress, round, rounds))
+    val prompt = when {
+        !showing -> R.string.memory_recall
+        retry -> R.string.memory_retry
+        else -> R.string.memory_remember
+    }
+    Text(stringResource(prompt))
+    if (!showing) Text(stringResource(R.string.memory_input_progress, progress, length))
+    MemoryBoard(side, highlighted, Modifier.widthIn(max = 268.dp).fillMaxWidth(), inputEnabled = !showing) { tile ->
+        if (showing || progress >= pattern.size) return@MemoryBoard
+        if (tile == pattern[progress]) {
+            progress += 1
+            if (progress == pattern.size && round == rounds) {
                 onComplete()
-            } else {
-                retry = true
-                answer = ""
-                digits = newDigits()
-                revealUntil = SystemClock.elapsedRealtime() + 4_000L
-                revealed = true
+            } else if (progress == pattern.size) {
+                round += 1
+                retry = false
+                pattern = newPattern()
+                progress = 0
+                showing = true
+                playback += 1
             }
+        } else {
+            retry = true
+            progress = 0
+            showing = true
+            playback += 1
         }
     }
 }
@@ -118,9 +139,19 @@ private val chasePositions = listOf(
 )
 
 @Composable
-private fun ChaseChallenge(count: Int, onComplete: () -> Unit) {
+private fun ChaseChallenge(difficulty: TaskDifficulty, count: Int, onComplete: () -> Unit) {
+    val positions = when (difficulty) {
+        TaskDifficulty.EASY -> chasePositions.filter { it != Alignment.Center }
+        TaskDifficulty.MEDIUM -> chasePositions
+        TaskDifficulty.HARD -> chasePositions + listOf(Alignment.TopCenter, Alignment.CenterStart, Alignment.CenterEnd, Alignment.BottomCenter)
+    }
+    val buttonWidth = when (difficulty) {
+        TaskDifficulty.EASY -> 154.dp
+        TaskDifficulty.MEDIUM -> 126.dp
+        TaskDifficulty.HARD -> 108.dp
+    }
     var caught by rememberSaveable { mutableStateOf(0) }
-    var position by rememberSaveable { mutableStateOf(Random.nextInt(chasePositions.size)) }
+    var position by rememberSaveable { mutableStateOf(Random.nextInt(positions.size)) }
     Text(stringResource(R.string.chase_progress, caught, count))
     Box(modifier = Modifier.fillMaxWidth().height(180.dp)) {
         Button(
@@ -129,11 +160,11 @@ private fun ChaseChallenge(count: Int, onComplete: () -> Unit) {
                     onComplete()
                 } else {
                     caught += 1
-                    val offset = Random.nextInt(1, chasePositions.size)
-                    position = (position + offset) % chasePositions.size
+                    val offset = Random.nextInt(1, positions.size)
+                    position = (position + offset) % positions.size
                 }
             },
-            modifier = Modifier.align(chasePositions[position]).heightIn(min = 52.dp),
+            modifier = Modifier.align(positions[position]).width(buttonWidth).heightIn(min = 52.dp),
         ) { Text(stringResource(R.string.catch_button)) }
     }
 }

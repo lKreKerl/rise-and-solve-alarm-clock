@@ -62,6 +62,7 @@ class RingingActivity : ComponentActivity() {
                             current,
                             onDismiss = { RingingService.dismiss(this, current, tasksCompleted = current.tasks.isNotEmpty()) },
                             onSnooze = { RingingService.snooze(this, current) },
+                            onTaskSolved = { RingingService.muteMusic(this, current) },
                         )
                     }
                 }
@@ -71,7 +72,7 @@ class RingingActivity : ComponentActivity() {
 }
 
 @Composable
-private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: () -> Unit) {
+private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: () -> Unit, onTaskSolved: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = alarmScreenColor(MaterialTheme.colorScheme.surface),
@@ -97,7 +98,7 @@ private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: 
                         Text(stringResource(R.string.dismiss_alarm), style = MaterialTheme.typography.titleMedium)
                     }
                 } else {
-                    RingingChallenges(alarm, onComplete = onDismiss)
+                    RingingChallenges(alarm, onTaskSolved = onTaskSolved, onComplete = onDismiss)
                 }
                 if (alarm.snoozeEnabled) {
                     OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {

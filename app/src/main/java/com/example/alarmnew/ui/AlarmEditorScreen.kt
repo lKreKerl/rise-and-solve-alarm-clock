@@ -126,9 +126,7 @@ internal fun AlarmEditorScreen(
                     appDefaultUri = appDefaultRingtone,
                 )
             }
-            Box(Modifier.fillMaxWidth().glassSection()) {
-                TaskSettingsEditor(settings = tasks, onChange = { tasks = it })
-            }
+            TaskSettingsEditor(settings = tasks, onChange = { tasks = it })
             Button(
                 onClick = {
                     onSave(

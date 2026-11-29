@@ -32,8 +32,7 @@ internal class AlarmSignal(private val context: Context) {
     }
 
     fun changeRingtone(ringtoneUri: String?) {
-        player?.release()
-        player = null
+        stopAudio()
         val sources = listOfNotNull(
             ringtoneUri?.let(Uri::parse),
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
@@ -44,8 +43,13 @@ internal class AlarmSignal(private val context: Context) {
 
     fun stop() {
         vibrator?.cancel()
-        player?.release()
+        stopAudio()
+    }
+
+    fun stopAudio() {
+        val previous = player
         player = null
+        previous?.release()
     }
 
     private fun play(sources: List<Uri>, index: Int) {

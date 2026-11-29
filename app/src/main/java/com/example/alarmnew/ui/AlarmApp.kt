@@ -3,19 +3,23 @@ package com.example.alarmnew.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.Alarm
 import com.example.alarmnew.alarm.AlarmController
 import com.example.alarmnew.settings.AlarmSettings
+import kotlinx.coroutines.launch
 
 private enum class Screen { Alarms, Editor, Settings }
 
@@ -38,6 +42,9 @@ internal fun AlarmApp(
     var alarms by remember(repository) { mutableStateOf(repository.load()) }
     var screen by rememberSaveable { mutableStateOf(Screen.Alarms) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     fun goBack() {
         screen = Screen.Alarms
@@ -47,6 +54,16 @@ internal fun AlarmApp(
     fun openEditor(alarm: Alarm?) {
         editingId = alarm?.id
         screen = Screen.Editor
+    }
+
+    fun saveAndAnnounce(alarm: Alarm) {
+        val saved = controller.save(alarm)
+        val triggerAt = saved.scheduledAtMillis ?: return
+        val message = alarmScheduledMessage(context, triggerAt)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message)
+        }
     }
 
     DisposableEffect(repository) {
@@ -59,11 +76,12 @@ internal fun AlarmApp(
     when (screen) {
         Screen.Alarms -> AlarmListScreen(
             alarms = alarms,
+            snackbar = snackbar,
             missingAccess = missingAccess,
             onOpenAccess = onOpenAccess,
             onAdd = { openEditor(null) },
             onEdit = ::openEditor,
-            onEnabledChange = { alarm, enabled -> controller.save(alarm.copy(enabled = enabled)) },
+            onEnabledChange = { alarm, enabled -> saveAndAnnounce(alarm.copy(enabled = enabled)) },
             onOpenSettings = { screen = Screen.Settings },
         )
 
@@ -72,8 +90,8 @@ internal fun AlarmApp(
             appDefaultRingtone = settings.ringtoneUri,
             onBack = ::goBack,
             onSave = { alarm ->
-                controller.save(alarm)
                 goBack()
+                saveAndAnnounce(alarm)
             },
             onDelete = { alarm ->
                 controller.delete(alarm)

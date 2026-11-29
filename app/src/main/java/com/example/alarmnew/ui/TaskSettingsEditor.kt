@@ -1,87 +1,280 @@
 package com.example.alarmnew.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.AlarmTask
 import com.example.alarmnew.alarm.AlarmTaskSettings
+import com.example.alarmnew.alarm.ArithmeticDifficulty
+import com.example.alarmnew.alarm.TaskDifficulty
+import com.example.alarmnew.ui.theme.alarmScreenColor
+import com.example.alarmnew.ui.theme.glassPanel
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TaskSettingsEditor(settings: AlarmTaskSettings, onChange: (AlarmTaskSettings) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.alarm_tasks), style = MaterialTheme.typography.titleMedium)
-        AlarmTask.entries.forEach { task ->
-            val title = stringResource(task.title)
-            val checked = task in settings.selected
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = checked,
-                    onCheckedChange = { enabled ->
-                        val selected = if (enabled) settings.selected + task else settings.selected - task
-                        val count = settings.randomCount?.takeIf { it in 1 until selected.size }
-                        onChange(settings.copy(selected = selected, randomCount = count))
-                    },
-                    modifier = Modifier.semantics { contentDescription = title },
-                )
-                Text(title)
+    var openTask by rememberSaveable { mutableStateOf<AlarmTask?>(null) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val count = settings.selected.size
+    val mode = taskModeText(settings.randomCount, count)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.alarm_tasks), style = MaterialTheme.typography.titleLarge)
+                Text(mode, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (checked) {
-                when (task) {
-                    AlarmTask.ADDITION -> CountControl(
-                        R.string.addition_count, settings.additionCount, AlarmTaskSettings.ADDITION_RANGE,
-                    ) { onChange(settings.copy(additionCount = it)) }
-                    AlarmTask.MEMORY -> CountControl(
-                        R.string.memory_length, settings.memoryLength, AlarmTaskSettings.MEMORY_RANGE,
-                    ) { onChange(settings.copy(memoryLength = it)) }
-                    AlarmTask.CHASE -> CountControl(
-                        R.string.chase_count, settings.chaseTaps, AlarmTaskSettings.CHASE_RANGE,
-                    ) { onChange(settings.copy(chaseTaps = it)) }
+            Box {
+                MoreButton(stringResource(R.string.task_selection)) { menuOpen = true }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.all_tasks)) },
+                        onClick = { onChange(settings.copy(randomCount = null)); menuOpen = false },
+                        leadingIcon = { RadioButton(selected = settings.randomCount == null, onClick = null) },
+                    )
+                    for (chosen in 1 until count) {
+                        DropdownMenuItem(
+                            text = { Text(taskModeText(chosen, count)) },
+                            onClick = { onChange(settings.copy(randomCount = chosen)); menuOpen = false },
+                            leadingIcon = { RadioButton(selected = settings.randomCount == chosen, onClick = null) },
+                        )
+                    }
                 }
             }
         }
-        if (settings.selected.size > 1) {
-            Text(stringResource(R.string.task_selection), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = settings.randomCount == null,
-                    onClick = { onChange(settings.copy(randomCount = null)) },
-                    label = { Text(stringResource(R.string.all_tasks)) },
-                )
-                for (count in 1 until settings.selected.size) {
-                    FilterChip(
-                        selected = settings.randomCount == count,
-                        onClick = { onChange(settings.copy(randomCount = count)) },
-                        label = { Text(stringResource(R.string.random_task_count, count, settings.selected.size)) },
+        AlarmTask.entries.forEach { task ->
+            TaskCard(
+                task = task,
+                settings = settings,
+                onSettings = { openTask = task },
+                onToggle = {
+                    val selected = if (task in settings.selected) settings.selected - task else settings.selected + task
+                    onChange(settings.copy(selected = selected, randomCount = settings.randomCount?.takeIf { it in 1 until selected.size }))
+                },
+            )
+        }
+    }
+    openTask?.let { task ->
+        TaskDetailsDialog(task, settings, onDismiss = { openTask = null }) {
+            onChange(it)
+            openTask = null
+        }
+    }
+}
+
+@Composable
+private fun taskModeText(chosen: Int?, available: Int): String =
+    if (chosen == null) stringResource(R.string.all_tasks)
+    else stringResource(R.string.random_task_count, chosen, available)
+
+@Composable
+private fun TaskCard(task: AlarmTask, settings: AlarmTaskSettings, onSettings: () -> Unit, onToggle: () -> Unit) {
+    val title = stringResource(task.title)
+    val isSelected = task in settings.selected
+    val level = stringResource(when (task) {
+        AlarmTask.ADDITION -> settings.arithmeticDifficulty.title
+        AlarmTask.MEMORY -> settings.memoryDifficulty.title
+        AlarmTask.CHASE -> settings.chaseDifficulty.title
+    })
+    val status = stringResource(if (isSelected) R.string.task_selected else R.string.task_not_selected)
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(22.dp)
+    Card(
+        onClick = onToggle,
+        modifier = Modifier.fillMaxWidth().glassPanel(shape).semantics { selected = isSelected },
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = alarmScreenColor(colors.surfaceContainerLow),
+            contentColor = colors.onSurface,
+        ),
+        border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) colors.primary else colors.outlineVariant),
+    ) {
+        Column(Modifier.padding(start = 14.dp, top = 8.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.task_status_level, level, status),
+                        color = if (isSelected) colors.primary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 }
+                MoreButton(stringResource(R.string.task_open_settings, title), onSettings)
             }
+            TaskPreview(task, settings)
+            Text(taskDescription(task, settings), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun MoreButton(label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = label)
+    }
+}
+
+@Composable
+private fun TaskDetailsDialog(
+    task: AlarmTask,
+    settings: AlarmTaskSettings,
+    onDismiss: () -> Unit,
+    onApply: (AlarmTaskSettings) -> Unit,
+) {
+    var draft by rememberSaveable(task) { mutableStateOf(settings) }
+    var demo by remember { mutableIntStateOf(0) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(task.title)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TaskPreview(task, draft, demo)
+                if (task == AlarmTask.MEMORY) {
+                    TextButton(onClick = { demo++ }) { Text(stringResource(R.string.task_play_example)) }
+                }
+                Text(stringResource(R.string.task_difficulty), style = MaterialTheme.typography.titleSmall)
+                when (task) {
+                    AlarmTask.ADDITION -> {
+                        ArithmeticDifficulty.entries.forEach { level ->
+                            val option = draft.copy(arithmeticDifficulty = level)
+                            DifficultyOption(level.title, taskDescription(task, option), draft.arithmeticDifficulty == level) { draft = option }
+                        }
+                        CountControl(R.string.addition_count, draft.additionCount, AlarmTaskSettings.ADDITION_RANGE) {
+                            draft = draft.copy(additionCount = it)
+                        }
+                    }
+                    AlarmTask.MEMORY, AlarmTask.CHASE -> {
+                        TaskDifficulty.entries.forEach { level ->
+                            val option = if (task == AlarmTask.MEMORY) draft.copy(memoryDifficulty = level) else draft.copy(chaseDifficulty = level)
+                            val current = if (task == AlarmTask.MEMORY) draft.memoryDifficulty else draft.chaseDifficulty
+                            DifficultyOption(level.title, taskDescription(task, option), current == level) { draft = option }
+                        }
+                        if (task == AlarmTask.MEMORY) {
+                            CountControl(R.string.memory_length, draft.memoryLength, AlarmTaskSettings.MEMORY_RANGE) {
+                                draft = draft.copy(memoryLength = it)
+                            }
+                            CountControl(R.string.memory_rounds, draft.memoryRounds, AlarmTaskSettings.MEMORY_ROUNDS_RANGE) {
+                                draft = draft.copy(memoryRounds = it)
+                            }
+                        } else {
+                            CountControl(R.string.chase_count, draft.chaseTaps, AlarmTaskSettings.CHASE_RANGE) {
+                                draft = draft.copy(chaseTaps = it)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(onClick = { onApply(draft) }) { Text(stringResource(R.string.save)) } },
+    )
+}
+
+@Composable
+private fun DifficultyOption(title: Int, description: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected, onClick = onClick, role = Role.RadioButton).padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(description, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun TaskPreview(task: AlarmTask, settings: AlarmTaskSettings, demo: Int = 0) {
+    val colors = MaterialTheme.colorScheme
+    val (tint, onTint) = when (task) {
+        AlarmTask.ADDITION -> colors.primaryContainer to colors.onPrimaryContainer
+        AlarmTask.MEMORY -> colors.tertiaryContainer to colors.onTertiaryContainer
+        AlarmTask.CHASE -> colors.secondaryContainer to colors.onSecondaryContainer
+    }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 76.dp)
+            .background(tint.copy(alpha = 0.62f), RoundedCornerShape(14.dp)).padding(10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (task) {
+            AlarmTask.ADDITION -> Text(
+                stringResource(R.string.arithmetic_prompt, settings.arithmeticDifficulty.example),
+                style = MaterialTheme.typography.headlineSmall, color = onTint,
+            )
+            AlarmTask.MEMORY -> {
+                val side = settings.memoryDifficulty.boardSize
+                val pattern = remember(side) { listOf(0, side - 1, side * side - 1) }
+                var active by remember { mutableStateOf<Int?>(null) }
+                var playing by remember { mutableStateOf(false) }
+                LaunchedEffect(side, demo) {
+                    if (demo == 0) return@LaunchedEffect
+                    playing = true
+                    active = null
+                    playMemoryPattern(pattern, settings.memoryDifficulty.flashMillis) { active = it }
+                    playing = false
+                }
+                MemoryBoard(side, active, Modifier.width(108.dp), exampleOrder = if (playing) emptyList() else pattern)
+            }
+            AlarmTask.CHASE -> Text(
+                stringResource(R.string.catch_button),
+                modifier = Modifier.background(colors.primary, RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 8.dp),
+                color = colors.onPrimary,
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
 
 @Composable
 private fun CountControl(label: Int, value: Int, range: IntRange, onChange: (Int) -> Unit) {
-    val decrease = stringResource(R.string.decrease_count)
-    val increase = stringResource(R.string.increase_count)
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(label), modifier = Modifier.weight(1f))
+    val name = stringResource(label)
+    val decrease = stringResource(R.string.task_decrease_value, name)
+    val increase = stringResource(R.string.task_increase_value, name)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f))
         TextButton(
             onClick = { onChange(value - 1) }, enabled = value > range.first,
             modifier = Modifier.semantics { contentDescription = decrease },
@@ -94,9 +287,57 @@ private fun CountControl(label: Int, value: Int, range: IntRange, onChange: (Int
     }
 }
 
+@Composable
+private fun taskDescription(task: AlarmTask, settings: AlarmTaskSettings): String = when (task) {
+    AlarmTask.ADDITION -> stringResource(settings.arithmeticDifficulty.description)
+    AlarmTask.MEMORY -> stringResource(
+        R.string.memory_difficulty_info, settings.memoryDifficulty.boardSize, stringResource(settings.memoryDifficulty.memorySpeed),
+    )
+    AlarmTask.CHASE -> stringResource(settings.chaseDifficulty.chaseDescription)
+}
+
 internal val AlarmTask.title: Int
     get() = when (this) {
         AlarmTask.ADDITION -> R.string.task_addition
         AlarmTask.MEMORY -> R.string.task_memory
         AlarmTask.CHASE -> R.string.task_chase
+    }
+
+private val ArithmeticDifficulty.title: Int
+    get() = when (this) {
+        ArithmeticDifficulty.VERY_EASY -> R.string.difficulty_very_easy
+        ArithmeticDifficulty.EASY -> R.string.difficulty_easy
+        ArithmeticDifficulty.MEDIUM -> R.string.difficulty_medium
+        ArithmeticDifficulty.HARD -> R.string.difficulty_hard
+        ArithmeticDifficulty.VERY_HARD -> R.string.difficulty_very_hard
+    }
+
+private val ArithmeticDifficulty.description: Int
+    get() = when (this) {
+        ArithmeticDifficulty.VERY_EASY -> R.string.arithmetic_very_easy_info
+        ArithmeticDifficulty.EASY -> R.string.arithmetic_easy_info
+        ArithmeticDifficulty.MEDIUM -> R.string.arithmetic_medium_info
+        ArithmeticDifficulty.HARD -> R.string.arithmetic_hard_info
+        ArithmeticDifficulty.VERY_HARD -> R.string.arithmetic_very_hard_info
+    }
+
+private val TaskDifficulty.title: Int
+    get() = when (this) {
+        TaskDifficulty.EASY -> R.string.difficulty_easy
+        TaskDifficulty.MEDIUM -> R.string.difficulty_medium
+        TaskDifficulty.HARD -> R.string.difficulty_hard
+    }
+
+private val TaskDifficulty.memorySpeed: Int
+    get() = when (this) {
+        TaskDifficulty.EASY -> R.string.memory_speed_slow
+        TaskDifficulty.MEDIUM -> R.string.memory_speed_medium
+        TaskDifficulty.HARD -> R.string.memory_speed_fast
+    }
+
+private val TaskDifficulty.chaseDescription: Int
+    get() = when (this) {
+        TaskDifficulty.EASY -> R.string.chase_easy_info
+        TaskDifficulty.MEDIUM -> R.string.chase_medium_info
+        TaskDifficulty.HARD -> R.string.chase_hard_info
     }
