@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -25,8 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.Alarm
@@ -122,11 +128,19 @@ private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onEnabledChange: (Boole
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(
-                checked = alarm.enabled,
-                onCheckedChange = onEnabledChange,
-                modifier = Modifier.semantics { contentDescription = switchDescription },
-            )
+            Box(
+                modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .toggleable(value = alarm.enabled, onValueChange = onEnabledChange)
+                    .clearAndSetSemantics {
+                        contentDescription = switchDescription
+                        role = Role.Switch
+                        toggleableState = ToggleableState(alarm.enabled)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Switch(checked = alarm.enabled, onCheckedChange = null)
+            }
         }
     }
 }
