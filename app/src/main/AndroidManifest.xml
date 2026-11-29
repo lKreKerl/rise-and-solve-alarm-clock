@@ -41,7 +41,8 @@
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:taskAffinity="${applicationId}.ringing"
-            android:turnScreenOn="true" />
+            android:turnScreenOn="true"
+            android:windowSoftInputMode="adjustResize" />
 
         <receiver
             android:name=".alarm.AlarmReceiver"

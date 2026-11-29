@@ -31,7 +31,9 @@ class RingingService : Service() {
                 signal.start()
             }
 
-            intent?.action == ACTION_DISMISS && active != null && intent.matches(active) -> finishAlarm(startId)
+            intent?.action == ACTION_DISMISS && active != null && intent.matches(active) -> {
+                if (active.tasks.isEmpty() || intent.getBooleanExtra(EXTRA_TASKS_COMPLETED, false)) finishAlarm(startId)
+            }
 
             intent?.action == ACTION_SNOOZE && active != null && active.snoozeEnabled && intent.matches(active) -> {
                 if (AlarmController(this).snooze(active)) finishAlarm(startId)
@@ -84,7 +86,6 @@ class RingingService : Service() {
             Intent(this, RingingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val dismiss = notificationAction(ACTION_DISMISS, alarm)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_alarm_notification)
             .setContentTitle(getString(R.string.ringing_title))
@@ -96,9 +97,9 @@ class RingingService : Service() {
             .setOngoing(true)
             .setContentIntent(screen)
             .setOnlyAlertOnce(!launchFullScreen)
-            .addAction(0, getString(R.string.dismiss_alarm), dismiss)
             .apply {
                 if (launchFullScreen) setFullScreenIntent(screen, true)
+                if (alarm.tasks.isEmpty()) addAction(0, getString(R.string.dismiss_alarm), notificationAction(ACTION_DISMISS, alarm))
                 if (alarm.snoozeEnabled) addAction(0, getString(R.string.snooze_alarm), notificationAction(ACTION_SNOOZE, alarm))
             }
             .build()
@@ -116,6 +117,7 @@ class RingingService : Service() {
         private const val ACTION_START = "com.example.alarmnew.action.START_RINGING"
         private const val ACTION_DISMISS = "com.example.alarmnew.action.DISMISS_RINGING"
         private const val ACTION_SNOOZE = "com.example.alarmnew.action.SNOOZE_RINGING"
+        private const val EXTRA_TASKS_COMPLETED = "tasksCompleted"
 
         fun start(context: Context, alarm: RingingAlarm) {
             if (!RingingState.enqueue(alarm)) return
@@ -128,8 +130,10 @@ class RingingService : Service() {
             }
         }
 
-        fun dismiss(context: Context, alarm: RingingAlarm) {
-            context.startService(serviceIntent(context, ACTION_DISMISS, alarm))
+        fun dismiss(context: Context, alarm: RingingAlarm, tasksCompleted: Boolean = false) {
+            context.startService(
+                serviceIntent(context, ACTION_DISMISS, alarm).putExtra(EXTRA_TASKS_COMPLETED, tasksCompleted),
+            )
         }
 
         fun snooze(context: Context, alarm: RingingAlarm) {

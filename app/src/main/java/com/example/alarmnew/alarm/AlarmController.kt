@@ -75,6 +75,14 @@ internal class AlarmController(context: Context) {
             if (!alarm.enabled || alarm.scheduledAtMillis != triggerAt) return null
             scheduleRegular(alarm.copy(enabled = alarm.repeatDays.isNotEmpty()), now)
         }
-        return RingingAlarm(id, triggerAt, alarm.hour, alarm.minute, alarm.snoozeEnabled)
+        return RingingAlarm(
+            id = id,
+            triggerAt = triggerAt,
+            hour = alarm.hour,
+            minute = alarm.minute,
+            snoozeEnabled = alarm.snoozeEnabled,
+            tasks = alarm.tasks.chooseTasks(),
+            taskSettings = alarm.tasks,
+        )
     }
 }

@@ -11,6 +11,7 @@ internal data class Alarm(
     val scheduledAtMillis: Long? = null,
     val snoozeEnabled: Boolean = true,
     val snoozedUntilMillis: Long? = null,
+    val tasks: AlarmTaskSettings = AlarmTaskSettings(),
 )
 
 internal enum class AlarmDay(val calendarDay: Int) {

@@ -9,6 +9,8 @@ internal data class RingingAlarm(
     val hour: Int,
     val minute: Int,
     val snoozeEnabled: Boolean,
+    val tasks: List<AlarmTask>,
+    val taskSettings: AlarmTaskSettings,
 )
 
 internal object RingingState {

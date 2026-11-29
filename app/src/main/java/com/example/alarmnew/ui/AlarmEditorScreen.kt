@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.Alarm
 import com.example.alarmnew.alarm.AlarmDay
+import com.example.alarmnew.alarm.AlarmTaskSettings
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +68,7 @@ internal fun AlarmEditorScreen(
     var selectedDays by rememberSaveable { mutableStateOf(ArrayList(alarm?.repeatDays.orEmpty())) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var snoozeEnabled by rememberSaveable { mutableStateOf(alarm?.snoozeEnabled ?: true) }
+    var tasks by rememberSaveable { mutableStateOf(alarm?.tasks ?: AlarmTaskSettings()) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -105,6 +107,7 @@ internal fun AlarmEditorScreen(
                 Text(stringResource(R.string.snooze_alarm), modifier = Modifier.weight(1f))
                 Switch(checked = snoozeEnabled, onCheckedChange = { snoozeEnabled = it })
             }
+            TaskSettingsEditor(settings = tasks, onChange = { tasks = it })
             Button(
                 onClick = {
                     onSave(
@@ -115,6 +118,7 @@ internal fun AlarmEditorScreen(
                             repeatDays = selectedDays.toSet(),
                             enabled = alarm?.enabled ?: true,
                             snoozeEnabled = snoozeEnabled,
+                            tasks = tasks,
                         ),
                     )
                 },

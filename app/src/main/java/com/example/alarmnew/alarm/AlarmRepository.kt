@@ -61,6 +61,7 @@ internal class AlarmRepository(context: Context) {
                 scheduledAtMillis = data.optLong("scheduledAtMillis").takeIf { it > 0 },
                 snoozeEnabled = data.optBoolean("snoozeEnabled", true),
                 snoozedUntilMillis = data.optLong("snoozedUntilMillis").takeIf { it > 0 },
+                tasks = decodeTasks(data.optJSONObject("tasks")),
             )
         } catch (exception: JSONException) {
             Log.w("AlarmRepository", "Could not read a saved alarm", exception)
@@ -84,7 +85,30 @@ internal class AlarmRepository(context: Context) {
         .put("scheduledAtMillis", alarm.scheduledAtMillis)
         .put("snoozeEnabled", alarm.snoozeEnabled)
         .put("snoozedUntilMillis", alarm.snoozedUntilMillis)
+        .put("tasks", encodeTasks(alarm.tasks))
         .toString()
+
+    private fun decodeTasks(data: JSONObject?): AlarmTaskSettings {
+        val defaults = AlarmTaskSettings()
+        if (data == null) return defaults
+        val selected = data.optJSONArray("selected") ?: JSONArray()
+        val names = (0 until selected.length()).map(selected::optString).toSet()
+        val tasks = AlarmTask.entries.filter { it.name in names }.toSet()
+        return AlarmTaskSettings(
+            selected = tasks,
+            randomCount = data.optInt("randomCount").takeIf { it in 1 until tasks.size },
+            additionCount = data.optInt("additionCount", defaults.additionCount).coerceIn(AlarmTaskSettings.ADDITION_RANGE),
+            memoryLength = data.optInt("memoryLength", defaults.memoryLength).coerceIn(AlarmTaskSettings.MEMORY_RANGE),
+            chaseTaps = data.optInt("chaseTaps", defaults.chaseTaps).coerceIn(AlarmTaskSettings.CHASE_RANGE),
+        )
+    }
+
+    private fun encodeTasks(tasks: AlarmTaskSettings): JSONObject = JSONObject()
+        .put("selected", JSONArray(tasks.selected.map { it.name }))
+        .put("randomCount", tasks.randomCount)
+        .put("additionCount", tasks.additionCount)
+        .put("memoryLength", tasks.memoryLength)
+        .put("chaseTaps", tasks.chaseTaps)
 
     private companion object {
         const val PREFERENCES_NAME = "alarms"

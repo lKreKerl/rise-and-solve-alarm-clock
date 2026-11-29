@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -26,11 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
+import com.example.alarmnew.ui.RingingChallenges
 import com.example.alarmnew.ui.theme.AlarmNewTheme
 
 class RingingActivity : ComponentActivity() {
@@ -49,11 +52,13 @@ class RingingActivity : ComponentActivity() {
                 LaunchedEffect(Unit) { finish() }
             } else {
                 AlarmNewTheme {
-                    RingingScreen(
-                        current,
-                        onDismiss = { RingingService.dismiss(this, current) },
-                        onSnooze = { RingingService.snooze(this, current) },
-                    )
+                    key(current.id, current.triggerAt) {
+                        RingingScreen(
+                            current,
+                            onDismiss = { RingingService.dismiss(this, current, tasksCompleted = current.tasks.isNotEmpty()) },
+                            onSnooze = { RingingService.snooze(this, current) },
+                        )
+                    }
                 }
             }
         }
@@ -64,7 +69,7 @@ class RingingActivity : ComponentActivity() {
 private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -77,8 +82,12 @@ private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: 
                     stringResource(R.string.alarm_time_format, alarm.hour, alarm.minute),
                     style = MaterialTheme.typography.displayLarge,
                 )
-                Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-                    Text(stringResource(R.string.dismiss_alarm), style = MaterialTheme.typography.titleMedium)
+                if (alarm.tasks.isEmpty()) {
+                    Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                        Text(stringResource(R.string.dismiss_alarm), style = MaterialTheme.typography.titleMedium)
+                    }
+                } else {
+                    RingingChallenges(alarm, onComplete = onDismiss)
                 }
                 if (alarm.snoozeEnabled) {
                     OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
