@@ -21,6 +21,7 @@
     <string name="ringing_title">Будильник</string>
     <string name="dismiss_alarm">Выключить</string>
     <string name="snooze_alarm">Отложить на 5 минут</string>
+    <string name="alarm_snoozed_status">%1$s · Отложен</string>
     <string name="snooze_unavailable">Не удалось отложить сигнал. Проверьте доступ к точным будильникам.</string>
     <string name="alarm_tasks">Утренние задания</string>
     <string name="task_addition">Арифметика</string>
@@ -50,6 +51,15 @@
     <string name="choose_alarm_tone">Выбрать мелодию</string>
     <string name="reset_alarm_tone">Сбросить</string>
     <string name="alarm_tone_picker_unavailable">На этом устройстве недоступен системный выбор мелодии.</string>
+    <string name="alarm_theme">Тема</string>
+    <string name="alarm_accent">Цвет</string>
+    <string name="alarm_system_option">По системе</string>
+    <string name="alarm_light_theme">Светлая</string>
+    <string name="alarm_dark_theme">Тёмная</string>
+    <string name="alarm_accent_purple">Фиолетовый</string>
+    <string name="alarm_accent_blue">Синий</string>
+    <string name="alarm_accent_green">Зелёный</string>
+    <string name="alarm_accent_orange">Оранжевый</string>
     <string name="allow_alarm_access">Разрешить</string>
     <string name="exact_alarm_access">Разрешите точные будильники в настройках Android.</string>
     <string name="alarm_notification_access">Включите уведомления, чтобы видеть сигнал будильника.</string>

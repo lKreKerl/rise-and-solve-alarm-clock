@@ -1,12 +1,20 @@
 package com.example.alarmnew.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -15,9 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
+import com.example.alarmnew.settings.AlarmAccent
 import com.example.alarmnew.settings.AlarmSettings
+import com.example.alarmnew.settings.AlarmThemeMode
+import com.example.alarmnew.ui.theme.swatch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun AlarmSettingsScreen(settings: AlarmSettings, onBack: () -> Unit, onChange: (AlarmSettings) -> Unit) {
     Scaffold(
@@ -32,7 +43,51 @@ internal fun AlarmSettingsScreen(settings: AlarmSettings, onBack: () -> Unit, on
             modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            Column {
+                Text(stringResource(R.string.alarm_theme), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AlarmThemeMode.entries.forEach { theme ->
+                        FilterChip(
+                            selected = settings.theme == theme,
+                            onClick = { onChange(settings.copy(theme = theme)) },
+                            label = { Text(stringResource(theme.title)) },
+                        )
+                    }
+                }
+            }
+            Column {
+                Text(stringResource(R.string.alarm_accent), style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AlarmAccent.entries.forEach { accent ->
+                        val swatch = accent.swatch()
+                        FilterChip(
+                            selected = settings.accent == accent,
+                            onClick = { onChange(settings.copy(accent = accent)) },
+                            label = { Text(stringResource(accent.title)) },
+                            leadingIcon = if (swatch != null) {
+                                { Box(Modifier.size(14.dp).background(swatch, CircleShape)) }
+                            } else null,
+                        )
+                    }
+                }
+            }
             AlarmTonePreference(settings.ringtoneUri, onChange = { onChange(settings.copy(ringtoneUri = it)) })
         }
     }
 }
+
+private val AlarmThemeMode.title: Int
+    get() = when (this) {
+        AlarmThemeMode.SYSTEM -> R.string.alarm_system_option
+        AlarmThemeMode.LIGHT -> R.string.alarm_light_theme
+        AlarmThemeMode.DARK -> R.string.alarm_dark_theme
+    }
+
+private val AlarmAccent.title: Int
+    get() = when (this) {
+        AlarmAccent.SYSTEM -> R.string.alarm_system_option
+        AlarmAccent.PURPLE -> R.string.alarm_accent_purple
+        AlarmAccent.BLUE -> R.string.alarm_accent_blue
+        AlarmAccent.GREEN -> R.string.alarm_accent_green
+        AlarmAccent.ORANGE -> R.string.alarm_accent_orange
+    }

@@ -45,8 +45,12 @@ internal class AlarmController(context: Context) {
             }
             if (!onlyMissing) {
                 updated.snoozedUntilMillis?.let { until ->
-                    if (until > now) scheduleSnooze(updated, until)
-                    else repository.save(updated.copy(snoozedUntilMillis = null))
+                    if (until > now) {
+                        scheduleSnooze(updated, until)
+                    } else {
+                        scheduler.cancel(updated.id, snoozed = true)
+                        repository.save(updated.copy(snoozedUntilMillis = null))
+                    }
                 }
             }
         }

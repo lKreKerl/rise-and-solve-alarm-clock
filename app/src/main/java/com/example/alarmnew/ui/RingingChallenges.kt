@@ -37,9 +37,12 @@ import kotlin.random.Random
 internal fun RingingChallenges(alarm: RingingAlarm, onComplete: () -> Unit) {
     var taskIndex by rememberSaveable { mutableStateOf(0) }
     val task = alarm.tasks[taskIndex]
-    val next = {
-        if (taskIndex == alarm.tasks.lastIndex) onComplete()
-        else taskIndex += 1
+    val next: () -> Unit = {
+        if (taskIndex == alarm.tasks.lastIndex) {
+            onComplete()
+        } else {
+            taskIndex += 1
+        }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.task_progress, taskIndex + 1, alarm.tasks.size))

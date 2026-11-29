@@ -90,7 +90,7 @@ internal fun AlarmListScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (missingAccess != null && alarms.any { it.enabled }) {
+                if (missingAccess != null && alarms.any { it.enabled || it.snoozedUntilMillis != null }) {
                     item {
                         Card {
                             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -127,7 +127,10 @@ private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onEnabledChange: (Boole
             AlarmDay.entries.filter { it in alarm.repeatDays }.joinToString(", ") { dayLabels[it.ordinal] }
         }
     }
-    val switchDescription = stringResource(R.string.alarm_switch, time, repeat)
+    val snoozed = alarm.snoozedUntilMillis != null
+    val active = alarm.enabled || snoozed
+    val status = if (snoozed) stringResource(R.string.alarm_snoozed_status, repeat) else repeat
+    val switchDescription = stringResource(R.string.alarm_switch, time, status)
 
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -138,7 +141,7 @@ private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onEnabledChange: (Boole
             Column(modifier = Modifier.weight(1f)) {
                 Text(time, style = MaterialTheme.typography.headlineLarge)
                 Text(
-                    repeat,
+                    status,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -146,15 +149,15 @@ private fun AlarmCard(alarm: Alarm, onClick: () -> Unit, onEnabledChange: (Boole
             Box(
                 modifier = Modifier
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .toggleable(value = alarm.enabled, onValueChange = onEnabledChange)
+                    .toggleable(value = active, onValueChange = onEnabledChange)
                     .clearAndSetSemantics {
                         contentDescription = switchDescription
                         role = Role.Switch
-                        toggleableState = ToggleableState(alarm.enabled)
+                        toggleableState = ToggleableState(active)
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Switch(checked = alarm.enabled, onCheckedChange = null)
+                Switch(checked = active, onCheckedChange = null)
             }
         }
     }

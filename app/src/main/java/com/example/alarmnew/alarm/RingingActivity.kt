@@ -33,10 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
+import com.example.alarmnew.settings.AlarmSettingsRepository
 import com.example.alarmnew.ui.RingingChallenges
 import com.example.alarmnew.ui.theme.AlarmNewTheme
 
 class RingingActivity : ComponentActivity() {
+    private val settings by lazy { AlarmSettingsRepository(applicationContext).load() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
@@ -51,7 +54,7 @@ class RingingActivity : ComponentActivity() {
             if (current == null) {
                 LaunchedEffect(Unit) { finish() }
             } else {
-                AlarmNewTheme {
+                AlarmNewTheme(mode = settings.theme, accent = settings.accent) {
                     key(current.id, current.triggerAt) {
                         RingingScreen(
                             current,
