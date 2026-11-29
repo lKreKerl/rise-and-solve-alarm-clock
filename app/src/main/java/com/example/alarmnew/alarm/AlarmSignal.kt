@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.os.VibrationAttributes
@@ -25,9 +26,20 @@ internal class AlarmSignal(private val context: Context) {
     }
     private var player: MediaPlayer? = null
 
-    fun start() {
+    fun start(ringtoneUri: String?) {
         startVibration()
-        play(RingtoneManager.TYPE_ALARM)
+        changeRingtone(ringtoneUri)
+    }
+
+    fun changeRingtone(ringtoneUri: String?) {
+        player?.release()
+        player = null
+        val sources = listOfNotNull(
+            ringtoneUri?.let(Uri::parse),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+        ).distinct()
+        play(sources, 0)
     }
 
     fun stop() {
@@ -36,30 +48,31 @@ internal class AlarmSignal(private val context: Context) {
         player = null
     }
 
-    private fun play(ringtoneType: Int) {
+    private fun play(sources: List<Uri>, index: Int) {
+        val source = sources.getOrNull(index) ?: return
         val media = MediaPlayer()
         player = media
         try {
             media.setAudioAttributes(audioAttributes)
             media.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
-            media.setDataSource(context, RingtoneManager.getDefaultUri(ringtoneType))
+            media.setDataSource(context, source)
             media.isLooping = true
             media.setOnPreparedListener { if (player === it) it.start() }
             media.setOnErrorListener { failed, _, _ ->
-                if (player === failed) handlePlaybackFailure(failed, ringtoneType)
+                if (player === failed) handlePlaybackFailure(failed, sources, index)
                 true
             }
             media.prepareAsync()
         } catch (exception: Exception) {
             Log.w("AlarmSignal", "Could not play the system ringtone", exception)
-            handlePlaybackFailure(media, ringtoneType)
+            handlePlaybackFailure(media, sources, index)
         }
     }
 
-    private fun handlePlaybackFailure(media: MediaPlayer, ringtoneType: Int) {
+    private fun handlePlaybackFailure(media: MediaPlayer, sources: List<Uri>, index: Int) {
         player = null
         media.release()
-        if (ringtoneType == RingtoneManager.TYPE_ALARM) play(RingtoneManager.TYPE_RINGTONE)
+        play(sources, index + 1)
     }
 
     @Suppress("DEPRECATION")

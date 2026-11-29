@@ -62,6 +62,7 @@ internal class AlarmRepository(context: Context) {
                 snoozeEnabled = data.optBoolean("snoozeEnabled", true),
                 snoozedUntilMillis = data.optLong("snoozedUntilMillis").takeIf { it > 0 },
                 tasks = decodeTasks(data.optJSONObject("tasks")),
+                ringtoneUri = data.optString("ringtoneUri").takeIf { it.isNotBlank() },
             )
         } catch (exception: JSONException) {
             Log.w("AlarmRepository", "Could not read a saved alarm", exception)
@@ -86,6 +87,7 @@ internal class AlarmRepository(context: Context) {
         .put("snoozeEnabled", alarm.snoozeEnabled)
         .put("snoozedUntilMillis", alarm.snoozedUntilMillis)
         .put("tasks", encodeTasks(alarm.tasks))
+        .put("ringtoneUri", alarm.ringtoneUri)
         .toString()
 
     private fun decodeTasks(data: JSONObject?): AlarmTaskSettings {

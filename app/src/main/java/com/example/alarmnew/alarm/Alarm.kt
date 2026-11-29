@@ -12,6 +12,7 @@ internal data class Alarm(
     val snoozeEnabled: Boolean = true,
     val snoozedUntilMillis: Long? = null,
     val tasks: AlarmTaskSettings = AlarmTaskSettings(),
+    val ringtoneUri: String? = null,
 )
 
 internal enum class AlarmDay(val calendarDay: Int) {

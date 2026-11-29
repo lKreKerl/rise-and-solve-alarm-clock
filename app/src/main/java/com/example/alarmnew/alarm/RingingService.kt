@@ -28,7 +28,7 @@ class RingingService : Service() {
         when {
             intent?.action == ACTION_START && active != null -> {
                 showAlarm(active)
-                signal.start()
+                signal.start(active.ringtoneUri)
             }
 
             intent?.action == ACTION_DISMISS && active != null && intent.matches(active) -> {
@@ -55,6 +55,7 @@ class RingingService : Service() {
         val next = RingingState.advance()
         Log.d("RingingService", "Alarm finished, another is waiting: ${next != null}")
         if (next != null) {
+            if (displayedAlarm?.ringtoneUri != next.ringtoneUri) signal.changeRingtone(next.ringtoneUri)
             showAlarm(next, launchFullScreen = false)
         } else {
             signal.stop()

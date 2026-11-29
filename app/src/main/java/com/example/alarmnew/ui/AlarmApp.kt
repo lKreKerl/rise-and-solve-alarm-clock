@@ -1,13 +1,8 @@
 package com.example.alarmnew.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -15,12 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.Alarm
 import com.example.alarmnew.alarm.AlarmController
+import com.example.alarmnew.settings.AlarmSettings
 
 private enum class Screen { Alarms, Editor, Settings }
 
@@ -31,9 +26,14 @@ internal enum class AlarmAccess(val message: Int) {
     FullScreen(R.string.alarm_full_screen_access),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AlarmApp(controller: AlarmController, missingAccess: AlarmAccess?, onOpenAccess: (AlarmAccess) -> Unit) {
+internal fun AlarmApp(
+    controller: AlarmController,
+    missingAccess: AlarmAccess?,
+    onOpenAccess: (AlarmAccess) -> Unit,
+    settings: AlarmSettings,
+    onSettingsChange: (AlarmSettings) -> Unit,
+) {
     val repository = controller.repository
     var alarms by remember(repository) { mutableStateOf(repository.load()) }
     var screen by rememberSaveable { mutableStateOf(Screen.Alarms) }
@@ -69,6 +69,7 @@ internal fun AlarmApp(controller: AlarmController, missingAccess: AlarmAccess?, 
 
         Screen.Editor -> AlarmEditorScreen(
             alarm = alarms.firstOrNull { it.id == editingId },
+            appDefaultRingtone = settings.ringtoneUri,
             onBack = ::goBack,
             onSave = { alarm ->
                 controller.save(alarm)
@@ -80,15 +81,7 @@ internal fun AlarmApp(controller: AlarmController, missingAccess: AlarmAccess?, 
             },
         )
 
-        Screen.Settings -> Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.settings)) },
-                    navigationIcon = { BackButton(onClick = ::goBack) },
-                )
-            },
-        ) { }
+        Screen.Settings -> AlarmSettingsScreen(settings, onBack = ::goBack, onChange = onSettingsChange)
     }
 }
 

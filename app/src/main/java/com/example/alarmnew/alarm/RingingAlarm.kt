@@ -11,6 +11,7 @@ internal data class RingingAlarm(
     val snoozeEnabled: Boolean,
     val tasks: List<AlarmTask>,
     val taskSettings: AlarmTaskSettings,
+    val ringtoneUri: String?,
 )
 
 internal object RingingState {

@@ -15,20 +15,28 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import com.example.alarmnew.alarm.AlarmController
 import com.example.alarmnew.alarm.RingingService
+import com.example.alarmnew.settings.AlarmSettings
+import com.example.alarmnew.settings.AlarmSettingsRepository
 import com.example.alarmnew.ui.AlarmAccess
 import com.example.alarmnew.ui.AlarmApp
 import com.example.alarmnew.ui.theme.AlarmNewTheme
 
 class MainActivity : ComponentActivity() {
     private val controller by lazy { AlarmController(applicationContext) }
+    private val settingsRepository by lazy { AlarmSettingsRepository(applicationContext) }
     private var missingAccess by mutableStateOf<AlarmAccess?>(null)
+    private var alarmSettings by mutableStateOf(AlarmSettings())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        alarmSettings = settingsRepository.load()
         setContent {
             AlarmNewTheme {
-                AlarmApp(controller, missingAccess, ::openAccessSettings)
+                AlarmApp(controller, missingAccess, ::openAccessSettings, alarmSettings) { settings ->
+                    settingsRepository.save(settings)
+                    alarmSettings = settings
+                }
             }
         }
     }

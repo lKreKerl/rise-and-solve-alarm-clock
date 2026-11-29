@@ -1,11 +1,13 @@
 package com.example.alarmnew.alarm
 
 import android.content.Context
+import com.example.alarmnew.settings.AlarmSettingsRepository
 import java.util.concurrent.TimeUnit
 
 internal class AlarmController(context: Context) {
     val repository = AlarmRepository(context.applicationContext)
     private val scheduler = AlarmScheduler(context.applicationContext)
+    private val settings = AlarmSettingsRepository(context.applicationContext)
 
     fun canSchedule() = scheduler.canSchedule()
 
@@ -83,6 +85,7 @@ internal class AlarmController(context: Context) {
             snoozeEnabled = alarm.snoozeEnabled,
             tasks = alarm.tasks.chooseTasks(),
             taskSettings = alarm.tasks,
+            ringtoneUri = alarm.ringtoneUri ?: settings.load().ringtoneUri,
         )
     }
 }

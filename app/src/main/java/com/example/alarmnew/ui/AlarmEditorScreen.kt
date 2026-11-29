@@ -56,6 +56,7 @@ import java.util.UUID
 @Composable
 internal fun AlarmEditorScreen(
     alarm: Alarm?,
+    appDefaultRingtone: String?,
     onBack: () -> Unit,
     onSave: (Alarm) -> Unit,
     onDelete: (Alarm) -> Unit,
@@ -69,6 +70,7 @@ internal fun AlarmEditorScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var snoozeEnabled by rememberSaveable { mutableStateOf(alarm?.snoozeEnabled ?: true) }
     var tasks by rememberSaveable { mutableStateOf(alarm?.tasks ?: AlarmTaskSettings()) }
+    var ringtoneUri by rememberSaveable { mutableStateOf(alarm?.ringtoneUri) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -107,6 +109,12 @@ internal fun AlarmEditorScreen(
                 Text(stringResource(R.string.snooze_alarm), modifier = Modifier.weight(1f))
                 Switch(checked = snoozeEnabled, onCheckedChange = { snoozeEnabled = it })
             }
+            AlarmTonePreference(
+                ringtoneUri = ringtoneUri,
+                onChange = { ringtoneUri = it },
+                inheritAppDefault = true,
+                appDefaultUri = appDefaultRingtone,
+            )
             TaskSettingsEditor(settings = tasks, onChange = { tasks = it })
             Button(
                 onClick = {
@@ -119,6 +127,7 @@ internal fun AlarmEditorScreen(
                             enabled = alarm?.enabled ?: true,
                             snoozeEnabled = snoozeEnabled,
                             tasks = tasks,
+                            ringtoneUri = ringtoneUri,
                         ),
                     )
                 },
