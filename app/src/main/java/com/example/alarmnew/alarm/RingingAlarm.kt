@@ -8,6 +8,7 @@ internal data class RingingAlarm(
     val triggerAt: Long,
     val hour: Int,
     val minute: Int,
+    val snoozeEnabled: Boolean,
 )
 
 internal object RingingState {

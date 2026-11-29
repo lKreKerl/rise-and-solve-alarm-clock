@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.alarmnew.R
@@ -30,16 +31,11 @@ class RingingService : Service() {
                 signal.start()
             }
 
-            intent?.action == ACTION_DISMISS && active != null && intent.ringingAlarm() == active -> {
-                val next = RingingState.advance()
-                Log.d("RingingService", "Alarm dismissed, another is waiting: ${next != null}")
-                if (next != null) {
-                    showAlarm(next, launchFullScreen = false)
-                } else {
-                    signal.stop()
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf(startId)
-                }
+            intent?.action == ACTION_DISMISS && active != null && intent.matches(active) -> finishAlarm(startId)
+
+            intent?.action == ACTION_SNOOZE && active != null && active.snoozeEnabled && intent.matches(active) -> {
+                if (AlarmController(this).snooze(active)) finishAlarm(startId)
+                else Toast.makeText(this, R.string.snooze_unavailable, Toast.LENGTH_SHORT).show()
             }
 
             active == null -> stopSelf(startId)
@@ -51,6 +47,18 @@ class RingingService : Service() {
         signal.stop()
         RingingState.clearIfCurrent(displayedAlarm)
         super.onDestroy()
+    }
+
+    private fun finishAlarm(startId: Int) {
+        val next = RingingState.advance()
+        Log.d("RingingService", "Alarm finished, another is waiting: ${next != null}")
+        if (next != null) {
+            showAlarm(next, launchFullScreen = false)
+        } else {
+            signal.stop()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+        }
     }
 
     private fun showAlarm(alarm: RingingAlarm, launchFullScreen: Boolean = true) {
@@ -76,7 +84,7 @@ class RingingService : Service() {
             Intent(this, RingingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val dismiss = PendingIntent.getService(this, 0, serviceIntent(this, ACTION_DISMISS, alarm), PendingIntent.FLAG_IMMUTABLE)
+        val dismiss = notificationAction(ACTION_DISMISS, alarm)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_alarm_notification)
             .setContentTitle(getString(R.string.ringing_title))
@@ -89,24 +97,25 @@ class RingingService : Service() {
             .setContentIntent(screen)
             .setOnlyAlertOnce(!launchFullScreen)
             .addAction(0, getString(R.string.dismiss_alarm), dismiss)
-            .apply { if (launchFullScreen) setFullScreenIntent(screen, true) }
+            .apply {
+                if (launchFullScreen) setFullScreenIntent(screen, true)
+                if (alarm.snoozeEnabled) addAction(0, getString(R.string.snooze_alarm), notificationAction(ACTION_SNOOZE, alarm))
+            }
             .build()
     }
 
-    private fun Intent.ringingAlarm(): RingingAlarm? {
-        val id = data?.pathSegments?.firstOrNull() ?: return null
-        val timestamp = getLongExtra(AlarmReceiver.EXTRA_TRIGGER_AT, -1)
-        if (timestamp <= 0) return null
-        return RingingAlarm(id, timestamp, getIntExtra(EXTRA_HOUR, 0), getIntExtra(EXTRA_MINUTE, 0))
-    }
+    private fun notificationAction(action: String, alarm: RingingAlarm): PendingIntent =
+        PendingIntent.getService(this, 0, serviceIntent(this, action, alarm), PendingIntent.FLAG_IMMUTABLE)
+
+    private fun Intent.matches(alarm: RingingAlarm) = data?.pathSegments?.firstOrNull() == alarm.id &&
+        getLongExtra(AlarmReceiver.EXTRA_TRIGGER_AT, -1) == alarm.triggerAt
 
     internal companion object {
         private const val NOTIFICATION_ID = 1
         const val CHANNEL_ID = "ringing_alarms"
         private const val ACTION_START = "com.example.alarmnew.action.START_RINGING"
         private const val ACTION_DISMISS = "com.example.alarmnew.action.DISMISS_RINGING"
-        private const val EXTRA_HOUR = "hour"
-        private const val EXTRA_MINUTE = "minute"
+        private const val ACTION_SNOOZE = "com.example.alarmnew.action.SNOOZE_RINGING"
 
         fun start(context: Context, alarm: RingingAlarm) {
             if (!RingingState.enqueue(alarm)) return
@@ -123,14 +132,16 @@ class RingingService : Service() {
             context.startService(serviceIntent(context, ACTION_DISMISS, alarm))
         }
 
+        fun snooze(context: Context, alarm: RingingAlarm) {
+            context.startService(serviceIntent(context, ACTION_SNOOZE, alarm))
+        }
+
         private fun serviceIntent(context: Context, action: String, alarm: RingingAlarm) =
             Intent(context, RingingService::class.java).apply {
                 this.action = action
                 data = Uri.Builder().scheme("alarmnew").authority("ringing")
                     .appendPath(alarm.id).appendPath(alarm.triggerAt.toString()).build()
                 putExtra(AlarmReceiver.EXTRA_TRIGGER_AT, alarm.triggerAt)
-                putExtra(EXTRA_HOUR, alarm.hour)
-                putExtra(EXTRA_MINUTE, alarm.minute)
             }
     }
 }

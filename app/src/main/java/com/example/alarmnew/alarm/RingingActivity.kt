@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,14 +48,20 @@ class RingingActivity : ComponentActivity() {
             if (current == null) {
                 LaunchedEffect(Unit) { finish() }
             } else {
-                AlarmNewTheme { RingingScreen(current) { RingingService.dismiss(this, current) } }
+                AlarmNewTheme {
+                    RingingScreen(
+                        current,
+                        onDismiss = { RingingService.dismiss(this, current) },
+                        onSnooze = { RingingService.snooze(this, current) },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit) {
+private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
@@ -72,6 +79,11 @@ private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit) {
                 )
                 Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
                     Text(stringResource(R.string.dismiss_alarm), style = MaterialTheme.typography.titleMedium)
+                }
+                if (alarm.snoozeEnabled) {
+                    OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                        Text(stringResource(R.string.snooze_alarm))
+                    }
                 }
             }
         }

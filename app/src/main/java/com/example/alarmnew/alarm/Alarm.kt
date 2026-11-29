@@ -9,6 +9,8 @@ internal data class Alarm(
     val repeatDays: Set<AlarmDay>,
     val enabled: Boolean = true,
     val scheduledAtMillis: Long? = null,
+    val snoozeEnabled: Boolean = true,
+    val snoozedUntilMillis: Long? = null,
 )
 
 internal enum class AlarmDay(val calendarDay: Int) {

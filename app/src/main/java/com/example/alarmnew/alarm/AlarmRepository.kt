@@ -59,6 +59,8 @@ internal class AlarmRepository(context: Context) {
                 repeatDays = AlarmDay.entries.filter { it.name in dayNames }.toSet(),
                 enabled = data.optBoolean("enabled", true),
                 scheduledAtMillis = data.optLong("scheduledAtMillis").takeIf { it > 0 },
+                snoozeEnabled = data.optBoolean("snoozeEnabled", true),
+                snoozedUntilMillis = data.optLong("snoozedUntilMillis").takeIf { it > 0 },
             )
         } catch (exception: JSONException) {
             Log.w("AlarmRepository", "Could not read a saved alarm", exception)
@@ -80,6 +82,8 @@ internal class AlarmRepository(context: Context) {
         .put("repeatDays", JSONArray(alarm.repeatDays.map { it.name }))
         .put("enabled", alarm.enabled)
         .put("scheduledAtMillis", alarm.scheduledAtMillis)
+        .put("snoozeEnabled", alarm.snoozeEnabled)
+        .put("snoozedUntilMillis", alarm.snoozedUntilMillis)
         .toString()
 
     private companion object {

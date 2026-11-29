@@ -20,10 +20,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 controller.scheduleEnabled(onlyMissing = false)
             }
 
-            ACTION_RING -> {
+            ACTION_RING, ACTION_RING_SNOOZED -> {
                 val id = intent.data?.lastPathSegment ?: return
                 val triggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT, -1)
-                val alarm = controller.consume(id, triggerAt) ?: return
+                val alarm = controller.consume(id, triggerAt, snoozed = intent.action == ACTION_RING_SNOOZED) ?: return
                 try {
                     RingingService.start(context, alarm)
                 } catch (exception: IllegalStateException) {
@@ -35,6 +35,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
     internal companion object {
         const val ACTION_RING = "com.example.alarmnew.action.RING"
+        const val ACTION_RING_SNOOZED = "com.example.alarmnew.action.RING_SNOOZED"
         const val EXTRA_TRIGGER_AT = "triggerAt"
     }
 }

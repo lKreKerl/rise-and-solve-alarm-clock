@@ -14,14 +14,14 @@ internal class AlarmScheduler(private val context: Context) {
 
     fun canSchedule() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()
 
-    fun schedule(id: String, triggerAt: Long): Boolean {
+    fun schedule(id: String, triggerAt: Long, snoozed: Boolean = false): Boolean {
         val showAlarm = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val operation = PendingIntent.getBroadcast(
             context,
             0,
-            triggerIntent(id).putExtra(AlarmReceiver.EXTRA_TRIGGER_AT, triggerAt),
+            triggerIntent(id, snoozed).putExtra(AlarmReceiver.EXTRA_TRIGGER_AT, triggerAt),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return try {
@@ -34,16 +34,16 @@ internal class AlarmScheduler(private val context: Context) {
         }
     }
 
-    fun cancel(id: String) {
+    fun cancel(id: String, snoozed: Boolean = false) {
         val operation = PendingIntent.getBroadcast(
-            context, 0, triggerIntent(id), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            context, 0, triggerIntent(id, snoozed), PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         ) ?: return
         manager.cancel(operation)
         operation.cancel()
     }
 
-    private fun triggerIntent(id: String) = Intent(context, AlarmReceiver::class.java).apply {
-        action = AlarmReceiver.ACTION_RING
+    private fun triggerIntent(id: String, snoozed: Boolean) = Intent(context, AlarmReceiver::class.java).apply {
+        action = if (snoozed) AlarmReceiver.ACTION_RING_SNOOZED else AlarmReceiver.ACTION_RING
         data = Uri.Builder().scheme("alarmnew").authority("schedule").appendPath(id).build()
     }
 }

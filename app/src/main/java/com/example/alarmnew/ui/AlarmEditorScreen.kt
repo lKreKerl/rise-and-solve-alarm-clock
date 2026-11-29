@@ -22,6 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -65,6 +66,7 @@ internal fun AlarmEditorScreen(
     )
     var selectedDays by rememberSaveable { mutableStateOf(ArrayList(alarm?.repeatDays.orEmpty())) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var snoozeEnabled by rememberSaveable { mutableStateOf(alarm?.snoozeEnabled ?: true) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -95,6 +97,14 @@ internal fun AlarmEditorScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.snooze_alarm), modifier = Modifier.weight(1f))
+                Switch(checked = snoozeEnabled, onCheckedChange = { snoozeEnabled = it })
+            }
             Button(
                 onClick = {
                     onSave(
@@ -104,6 +114,7 @@ internal fun AlarmEditorScreen(
                             minute = time.minute,
                             repeatDays = selectedDays.toSet(),
                             enabled = alarm?.enabled ?: true,
+                            snoozeEnabled = snoozeEnabled,
                         ),
                     )
                 },

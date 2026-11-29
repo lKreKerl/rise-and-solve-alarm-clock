@@ -1,6 +1,7 @@
 package com.example.alarmnew.alarm
 
 import android.content.Context
+import java.util.concurrent.TimeUnit
 
 internal class AlarmController(context: Context) {
     val repository = AlarmRepository(context.applicationContext)
@@ -8,38 +9,72 @@ internal class AlarmController(context: Context) {
 
     fun canSchedule() = scheduler.canSchedule()
 
-    fun save(alarm: Alarm, afterMillis: Long = System.currentTimeMillis()) {
+    fun save(alarm: Alarm) {
+        scheduler.cancel(alarm.id, snoozed = true)
+        scheduleRegular(alarm.copy(snoozedUntilMillis = null), System.currentTimeMillis())
+    }
+
+    private fun scheduleRegular(alarm: Alarm, afterMillis: Long): Alarm {
         val next = if (alarm.enabled && canSchedule()) alarm.nextOccurrence(afterMillis) else null
-        repository.save(alarm.copy(scheduledAtMillis = next))
+        val updated = alarm.copy(scheduledAtMillis = next)
+        repository.save(updated)
         if (next == null) {
             scheduler.cancel(alarm.id)
         } else if (!scheduler.schedule(alarm.id, next)) {
-            repository.save(alarm.copy(scheduledAtMillis = null))
+            return updated.copy(scheduledAtMillis = null).also(repository::save)
         }
+        return updated
     }
 
     fun delete(alarm: Alarm) {
         repository.delete(alarm)
         scheduler.cancel(alarm.id)
+        scheduler.cancel(alarm.id, snoozed = true)
     }
 
     fun scheduleEnabled(onlyMissing: Boolean = true) {
         if (!canSchedule()) return
-        repository.load()
-            .filter { it.enabled && (!onlyMissing || it.scheduledAtMillis == null) }
-            .forEach { save(it) }
+        val now = System.currentTimeMillis()
+        repository.load().forEach { alarm ->
+            val updated = if (alarm.enabled && (!onlyMissing || alarm.scheduledAtMillis == null)) {
+                scheduleRegular(alarm, now)
+            } else {
+                alarm
+            }
+            if (!onlyMissing) {
+                updated.snoozedUntilMillis?.let { until ->
+                    if (until > now) scheduleSnooze(updated, until)
+                    else repository.save(updated.copy(snoozedUntilMillis = null))
+                }
+            }
+        }
     }
 
-    fun consume(id: String, triggerAt: Long): RingingAlarm? {
+    fun snooze(ringing: RingingAlarm): Boolean {
+        val alarm = repository.find(ringing.id) ?: return false
+        if (!alarm.snoozeEnabled || !canSchedule()) return false
+        return scheduleSnooze(alarm, System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(5))
+    }
+
+    private fun scheduleSnooze(alarm: Alarm, until: Long): Boolean {
+        repository.save(alarm.copy(snoozedUntilMillis = until))
+        if (scheduler.schedule(alarm.id, until, snoozed = true)) return true
+        repository.save(alarm.copy(snoozedUntilMillis = null))
+        return false
+    }
+
+    fun consume(id: String, triggerAt: Long, snoozed: Boolean): RingingAlarm? {
         val alarm = repository.find(id) ?: return null
         val now = System.currentTimeMillis()
-        if (!alarm.enabled || alarm.scheduledAtMillis != triggerAt || triggerAt > now) return null
+        if (triggerAt > now) return null
 
-        if (alarm.repeatDays.isEmpty()) {
-            save(alarm.copy(enabled = false), afterMillis = now)
+        if (snoozed) {
+            if (!alarm.snoozeEnabled || alarm.snoozedUntilMillis != triggerAt) return null
+            repository.save(alarm.copy(snoozedUntilMillis = null))
         } else {
-            save(alarm, afterMillis = now)
+            if (!alarm.enabled || alarm.scheduledAtMillis != triggerAt) return null
+            scheduleRegular(alarm.copy(enabled = alarm.repeatDays.isNotEmpty()), now)
         }
-        return RingingAlarm(id, triggerAt, alarm.hour, alarm.minute)
+        return RingingAlarm(id, triggerAt, alarm.hour, alarm.minute, alarm.snoozeEnabled)
     }
 }
