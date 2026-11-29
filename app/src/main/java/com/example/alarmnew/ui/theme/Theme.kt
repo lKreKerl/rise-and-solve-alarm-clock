@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.alarmnew.settings.AlarmAccent
+import com.example.alarmnew.settings.AlarmStyle
 import com.example.alarmnew.settings.AlarmThemeMode
 
 private val DarkColorScheme = darkColorScheme(
@@ -34,6 +35,7 @@ private val LightColorScheme = lightColorScheme(
 internal fun AlarmNewTheme(
     mode: AlarmThemeMode = AlarmThemeMode.SYSTEM,
     accent: AlarmAccent = AlarmAccent.SYSTEM,
+    style: AlarmStyle = AlarmStyle.MATERIAL,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (mode) {
@@ -64,8 +66,9 @@ internal fun AlarmNewTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        content = content
-    )
+    ) {
+        LiquidGlassBackdrop(enabled = style == AlarmStyle.LIQUID_GLASS, dark = darkTheme, content = content)
+    }
 }
 
 internal fun AlarmAccent.swatch(): Color? = if (this == AlarmAccent.SYSTEM) null else accentColors(this, false).primary

@@ -6,10 +6,13 @@ internal enum class AlarmThemeMode { SYSTEM, LIGHT, DARK }
 
 internal enum class AlarmAccent { SYSTEM, PURPLE, BLUE, GREEN, ORANGE }
 
+internal enum class AlarmStyle { MATERIAL, LIQUID_GLASS }
+
 internal data class AlarmSettings(
     val ringtoneUri: String? = null,
     val theme: AlarmThemeMode = AlarmThemeMode.SYSTEM,
     val accent: AlarmAccent = AlarmAccent.SYSTEM,
+    val style: AlarmStyle = AlarmStyle.MATERIAL,
 )
 
 internal class AlarmSettingsRepository(context: Context) {
@@ -19,10 +22,12 @@ internal class AlarmSettingsRepository(context: Context) {
     fun load(): AlarmSettings {
         val storedTheme = preferences.getString("theme", null)
         val storedAccent = preferences.getString("accent", null)
+        val storedStyle = preferences.getString("style", null)
         return AlarmSettings(
             ringtoneUri = preferences.getString("ringtoneUri", null),
             theme = AlarmThemeMode.entries.firstOrNull { it.name == storedTheme } ?: AlarmThemeMode.SYSTEM,
             accent = AlarmAccent.entries.firstOrNull { it.name == storedAccent } ?: AlarmAccent.SYSTEM,
+            style = AlarmStyle.entries.firstOrNull { it.name == storedStyle } ?: AlarmStyle.MATERIAL,
         )
     }
 
@@ -31,6 +36,7 @@ internal class AlarmSettingsRepository(context: Context) {
             .putString("ringtoneUri", settings.ringtoneUri)
             .putString("theme", settings.theme.name)
             .putString("accent", settings.accent.name)
+            .putString("style", settings.style.name)
             .apply()
     }
 }

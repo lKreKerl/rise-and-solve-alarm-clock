@@ -50,6 +50,10 @@ import com.example.alarmnew.R
 import com.example.alarmnew.alarm.Alarm
 import com.example.alarmnew.alarm.AlarmDay
 import com.example.alarmnew.alarm.AlarmTaskSettings
+import com.example.alarmnew.ui.theme.alarmScreenColor
+import com.example.alarmnew.ui.theme.alarmTopBarColors
+import com.example.alarmnew.ui.theme.glassSection
+import com.example.alarmnew.ui.theme.liquidGlassEnabled
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,10 +78,13 @@ internal fun AlarmEditorScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = alarmScreenColor(),
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(if (alarm == null) R.string.add_alarm else R.string.edit_alarm)) },
                 navigationIcon = { BackButton(onClick = onBack) },
+                colors = alarmTopBarColors(),
             )
         },
     ) { innerPadding ->
@@ -89,7 +96,9 @@ internal fun AlarmEditorScreen(
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TimePicker(state = time, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Box(modifier = Modifier.fillMaxWidth().glassSection(8.dp), contentAlignment = Alignment.Center) {
+                TimePicker(state = time)
+            }
             Text(stringResource(R.string.repeat_days), style = MaterialTheme.typography.titleMedium)
             RepeatDayRow(selectedDays = selectedDays) { day, selected ->
                 selectedDays = ArrayList(if (selected) selectedDays + day else selectedDays - day)
@@ -102,20 +111,24 @@ internal fun AlarmEditorScreen(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().glassSection(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.snooze_alarm), modifier = Modifier.weight(1f))
                 Switch(checked = snoozeEnabled, onCheckedChange = { snoozeEnabled = it })
             }
-            AlarmTonePreference(
-                ringtoneUri = ringtoneUri,
-                onChange = { ringtoneUri = it },
-                inheritAppDefault = true,
-                appDefaultUri = appDefaultRingtone,
-            )
-            TaskSettingsEditor(settings = tasks, onChange = { tasks = it })
+            Box(Modifier.fillMaxWidth().glassSection()) {
+                AlarmTonePreference(
+                    ringtoneUri = ringtoneUri,
+                    onChange = { ringtoneUri = it },
+                    inheritAppDefault = true,
+                    appDefaultUri = appDefaultRingtone,
+                )
+            }
+            Box(Modifier.fillMaxWidth().glassSection()) {
+                TaskSettingsEditor(settings = tasks, onChange = { tasks = it })
+            }
             Button(
                 onClick = {
                     onSave(
@@ -162,6 +175,7 @@ private fun RepeatDayRow(selectedDays: List<AlarmDay>, onDayChange: (AlarmDay, B
     val labels = dayLabels()
     val dayNames = stringArrayResource(R.array.alarm_day_names)
     val colors = MaterialTheme.colorScheme
+    val unselected = colors.surfaceContainerHigh.copy(alpha = if (liquidGlassEnabled()) 0.72f else 1f)
     val labelStyle = MaterialTheme.typography.labelLarge
     val spacing = 4.dp
     val minimumDayWidth = with(LocalDensity.current) { labelStyle.fontSize.toDp() * 2 } + 8.dp
@@ -179,7 +193,7 @@ private fun RepeatDayRow(selectedDays: List<AlarmDay>, onDayChange: (AlarmDay, B
                     modifier = Modifier.weight(1f)
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) colors.primary else colors.surfaceContainerHigh)
+                        .background(if (selected) colors.primary else unselected)
                         .toggleable(value = selected, onValueChange = { onDayChange(day, it) })
                         .clearAndSetSemantics {
                             contentDescription = dayNames[day.ordinal]

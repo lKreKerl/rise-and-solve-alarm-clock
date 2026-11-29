@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         alarmSettings = settingsRepository.load()
         setContent {
-            AlarmNewTheme(mode = alarmSettings.theme, accent = alarmSettings.accent) {
+            AlarmNewTheme(mode = alarmSettings.theme, accent = alarmSettings.accent, style = alarmSettings.style) {
                 AlarmApp(controller, missingAccess, ::openAccessSettings, alarmSettings) { settings ->
                     settingsRepository.save(settings)
                     alarmSettings = settings

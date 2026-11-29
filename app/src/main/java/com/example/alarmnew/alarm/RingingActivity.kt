@@ -36,6 +36,8 @@ import com.example.alarmnew.R
 import com.example.alarmnew.settings.AlarmSettingsRepository
 import com.example.alarmnew.ui.RingingChallenges
 import com.example.alarmnew.ui.theme.AlarmNewTheme
+import com.example.alarmnew.ui.theme.alarmScreenColor
+import com.example.alarmnew.ui.theme.glassSection
 
 class RingingActivity : ComponentActivity() {
     private val settings by lazy { AlarmSettingsRepository(applicationContext).load() }
@@ -54,7 +56,7 @@ class RingingActivity : ComponentActivity() {
             if (current == null) {
                 LaunchedEffect(Unit) { finish() }
             } else {
-                AlarmNewTheme(mode = settings.theme, accent = settings.accent) {
+                AlarmNewTheme(mode = settings.theme, accent = settings.accent, style = settings.style) {
                     key(current.id, current.triggerAt) {
                         RingingScreen(
                             current,
@@ -70,13 +72,18 @@ class RingingActivity : ComponentActivity() {
 
 @Composable
 private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = alarmScreenColor(MaterialTheme.colorScheme.surface),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
         Box(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
-                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth()
+                    .verticalScroll(rememberScrollState()).glassSection(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {

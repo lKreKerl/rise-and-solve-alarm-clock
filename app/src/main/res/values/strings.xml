@@ -52,6 +52,9 @@
     <string name="reset_alarm_tone">Сбросить</string>
     <string name="alarm_tone_picker_unavailable">На этом устройстве недоступен системный выбор мелодии.</string>
     <string name="alarm_theme">Тема</string>
+    <string name="alarm_style">Стиль</string>
+    <string name="alarm_style_material">Material 3</string>
+    <string name="alarm_style_liquid_glass">Liquid Glass</string>
     <string name="alarm_accent">Цвет</string>
     <string name="alarm_system_option">По системе</string>
     <string name="alarm_light_theme">Светлая</string>
