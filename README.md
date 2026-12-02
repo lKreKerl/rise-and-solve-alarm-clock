@@ -1,6 +1,16 @@
-# AlarmNew
+# Rise & Solve Alarm Clock
 
-AlarmNew is an Android alarm clock with optional wake-up challenges. It is written in Kotlin with Jetpack Compose and Material 3.
+Rise & Solve Alarm Clock is an Android alarm clock with optional wake-up challenges. It is written in Kotlin with Jetpack Compose and Material 3.
+
+## Download
+
+Download the signed APK from the [latest GitHub release](https://github.com/lKreKerl/rise-and-solve-alarm-clock/releases/latest). The app supports Android 7.0 (API 24) and later.
+
+To verify the APK, compare its SHA-256 hash with the corresponding entry in `SHA256SUMS.txt` from the same release. On Windows, run the following command in the download folder. Use the APK file name for the version you downloaded.
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Rise-and-Solve-Alarm-Clock-1.0.0.apk
+```
 
 ## Features
 
@@ -12,7 +22,7 @@ AlarmNew is an Android alarm clock with optional wake-up challenges. It is writt
 
 ## Build and run
 
-1. Open the repository in Android Studio with Android SDK 37 and the bundled JDK. AlarmNew supports Android 7.0 (API 24) and later.
+1. Open the repository in Android Studio with Android SDK 37 and the bundled JDK.
 2. Run the `app` configuration on an Android emulator. Use the access prompts on the alarm list if Android requires permissions for exact alarms, notifications, or full-screen alerts.
 3. Run the debug build, unit tests, and lint from PowerShell.
 

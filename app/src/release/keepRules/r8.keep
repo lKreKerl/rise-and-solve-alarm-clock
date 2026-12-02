@@ -1,0 +1,2 @@
+# Kotlin's collection facade uses package-private superclass links during startup.
+-dontrepackage

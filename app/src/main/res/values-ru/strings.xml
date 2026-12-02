@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Будильники</string>
+    <string name="alarm_list_title">Будильники</string>
     <string name="settings">Настройки</string>
     <string name="back">Назад</string>
     <string name="add_alarm">Добавить будильник</string>

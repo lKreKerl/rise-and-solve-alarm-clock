@@ -1,6 +1,8 @@
-# Контекст проекта AlarmNew
+# Контекст проекта Rise & Solve Alarm Clock
 
-Android-будильник на Kotlin и Jetpack Compose Material 3. Основная ветка `main`, удалённый репозиторий `origin` — `https://github.com/lKreKerl/AlarmNew.git`. Android SDK 37, минимальная версия API 24, Gradle Wrapper. Рабочий проект — модуль `app`, пакет `com.example.alarmnew`.
+Android-будильник на Kotlin и Jetpack Compose Material 3. Основная ветка `main`, удалённый репозиторий `origin` — `https://github.com/lKreKerl/rise-and-solve-alarm-clock.git`. Android SDK 37, минимальная версия API 24, Gradle Wrapper. Рабочий проект — модуль `app`, пакет `com.example.alarmnew`.
+
+GitHub Releases содержит подписанный APK (`Rise-and-Solve-Alarm-Clock-1.0.0.apk` для `v1.0.0`) и файл `SHA256SUMS.txt`. Для совместимости обновлений APK подписываются одним ключом. Ключ и пароли хранятся вне репозитория.
 
 ## Поведение приложения
 

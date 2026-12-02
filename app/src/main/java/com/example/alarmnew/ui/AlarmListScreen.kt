@@ -74,7 +74,7 @@ internal fun AlarmListScreen(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
+                    title = { Text(stringResource(R.string.alarm_list_title)) },
                     colors = alarmTopBarColors(),
                     actions = {
                         IconButton(onClick = onOpenSettings) {
