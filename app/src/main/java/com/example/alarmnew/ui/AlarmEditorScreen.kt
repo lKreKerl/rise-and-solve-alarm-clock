@@ -135,7 +135,7 @@ internal fun AlarmEditorScreen(
                             hour = time.hour,
                             minute = time.minute,
                             repeatDays = selectedDays.toSet(),
-                            enabled = alarm?.enabled ?: true,
+                            enabled = true,
                             snoozeEnabled = snoozeEnabled,
                             tasks = tasks,
                             ringtoneUri = ringtoneUri,

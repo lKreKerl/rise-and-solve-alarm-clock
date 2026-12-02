@@ -37,14 +37,13 @@ import com.example.alarmnew.alarm.newProblem
 import kotlin.random.Random
 
 @Composable
-internal fun RingingChallenges(alarm: RingingAlarm, onTaskSolved: () -> Unit, onComplete: () -> Unit) {
+internal fun RingingChallenges(alarm: RingingAlarm, onInput: () -> Unit, onComplete: () -> Unit) {
     var taskIndex by rememberSaveable { mutableStateOf(0) }
     val task = alarm.tasks[taskIndex]
     val next: () -> Unit = {
         if (taskIndex == alarm.tasks.lastIndex) {
             onComplete()
         } else {
-            if (taskIndex == 0) onTaskSolved()
             taskIndex += 1
         }
     }
@@ -53,7 +52,7 @@ internal fun RingingChallenges(alarm: RingingAlarm, onTaskSolved: () -> Unit, on
         Text(stringResource(task.title), style = MaterialTheme.typography.titleLarge)
         key(task) {
             when (task) {
-                AlarmTask.ADDITION -> AdditionChallenge(alarm.taskSettings.arithmeticDifficulty, alarm.taskSettings.additionCount, next)
+                AlarmTask.ADDITION -> AdditionChallenge(alarm.taskSettings.arithmeticDifficulty, alarm.taskSettings.additionCount, onInput, next)
                 AlarmTask.MEMORY -> MemoryChallenge(
                     alarm.taskSettings.memoryDifficulty, alarm.taskSettings.memoryLength, alarm.taskSettings.memoryRounds, next,
                 )
@@ -64,14 +63,19 @@ internal fun RingingChallenges(alarm: RingingAlarm, onTaskSolved: () -> Unit, on
 }
 
 @Composable
-private fun AdditionChallenge(difficulty: ArithmeticDifficulty, count: Int, onComplete: () -> Unit) {
+private fun AdditionChallenge(difficulty: ArithmeticDifficulty, count: Int, onInput: () -> Unit, onComplete: () -> Unit) {
     var problem by rememberSaveable { mutableStateOf(difficulty.newProblem()) }
     var round by rememberSaveable { mutableStateOf(1) }
     var answer by rememberSaveable { mutableStateOf("") }
     var wrong by rememberSaveable { mutableStateOf(false) }
     if (count > 1) Text(stringResource(R.string.task_progress, round, count))
     Text(stringResource(R.string.arithmetic_prompt, problem.expression), style = MaterialTheme.typography.headlineMedium)
-    NumericAnswer(answer, wrong, { answer = it.filter(Char::isDigit).take(5); wrong = false }) {
+    NumericAnswer(answer, wrong, {
+        onInput()
+        answer = it.filter(Char::isDigit).take(5)
+        wrong = false
+    }) {
+        onInput()
         if (answer.toIntOrNull() != problem.answer) {
             wrong = true
         } else if (round == count) {

@@ -10,7 +10,9 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -19,27 +21,32 @@ import com.example.alarmnew.R
 
 class RingingService : Service() {
     private val signal by lazy { AlarmSignal(this) }
+    private val handler = Handler(Looper.getMainLooper())
     private var displayedAlarm: RingingAlarm? = null
     private var musicMuted = false
+    private var challengeShown = false
+    private var resumeMusic: Runnable? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val active = RingingState.alarm.value
         when {
-            intent?.action == ACTION_START && active != null -> {
-                musicMuted = false
-                showAlarm(active)
-                signal.start(active.ringtoneUri)
-            }
+            intent?.action == ACTION_START && active != null -> startAlarm(active, fromQueue = false)
 
             intent?.action == ACTION_DISMISS && active != null && intent.matches(active) -> {
                 if (active.tasks.isEmpty() || intent.getBooleanExtra(EXTRA_TASKS_COMPLETED, false)) finishAlarm(startId)
             }
 
-            intent?.action == ACTION_MUTE_MUSIC && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
-                musicMuted = true
-                signal.stopAudio()
+            intent?.action == ACTION_CHALLENGE_SHOWN && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
+                if (!challengeShown) {
+                    challengeShown = true
+                    postponeMusic(active)
+                }
+            }
+
+            intent?.action == ACTION_CHALLENGE_TOUCH && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
+                postponeMusic(active)
             }
 
             intent?.action == ACTION_SNOOZE && active != null && active.snoozeEnabled && intent.matches(active) -> {
@@ -53,23 +60,63 @@ class RingingService : Service() {
     }
 
     override fun onDestroy() {
+        cancelMusicTimer()
         signal.stop()
         RingingState.clearIfCurrent(displayedAlarm)
         super.onDestroy()
     }
 
     private fun finishAlarm(startId: Int) {
+        cancelMusicTimer()
         val next = RingingState.advance()
         Log.d("RingingService", "Alarm finished, another is waiting: ${next != null}")
         if (next != null) {
-            if (musicMuted || displayedAlarm?.ringtoneUri != next.ringtoneUri) signal.changeRingtone(next.ringtoneUri)
-            musicMuted = false
-            showAlarm(next, launchFullScreen = false)
+            startAlarm(next, fromQueue = true)
         } else {
             signal.stop()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf(startId)
         }
+    }
+
+    private fun startAlarm(alarm: RingingAlarm, fromQueue: Boolean) {
+        val previous = displayedAlarm
+        val wasMuted = musicMuted
+        val hasTasks = alarm.tasks.isNotEmpty()
+        challengeShown = false
+        showAlarm(alarm, launchFullScreen = !fromQueue)
+
+        if (!fromQueue) {
+            signal.start(alarm.ringtoneUri, playMusic = !hasTasks)
+        } else if (hasTasks) {
+            signal.stopAudio()
+        } else if (wasMuted || previous?.ringtoneUri != alarm.ringtoneUri) {
+            signal.changeRingtone(alarm.ringtoneUri)
+        }
+        musicMuted = hasTasks
+        if (hasTasks) postponeMusic(alarm)
+    }
+
+    private fun postponeMusic(alarm: RingingAlarm) {
+        cancelMusicTimer()
+        if (!musicMuted) {
+            musicMuted = true
+            signal.stopAudio()
+        }
+        val resume = Runnable {
+            resumeMusic = null
+            if (RingingState.alarm.value == alarm) {
+                musicMuted = false
+                signal.changeRingtone(alarm.ringtoneUri)
+            }
+        }
+        resumeMusic = resume
+        handler.postDelayed(resume, CHALLENGE_INACTIVITY_MILLIS)
+    }
+
+    private fun cancelMusicTimer() {
+        resumeMusic?.let(handler::removeCallbacks)
+        resumeMusic = null
     }
 
     private fun showAlarm(alarm: RingingAlarm, launchFullScreen: Boolean = true) {
@@ -126,8 +173,10 @@ class RingingService : Service() {
         private const val ACTION_START = "com.example.alarmnew.action.START_RINGING"
         private const val ACTION_DISMISS = "com.example.alarmnew.action.DISMISS_RINGING"
         private const val ACTION_SNOOZE = "com.example.alarmnew.action.SNOOZE_RINGING"
-        private const val ACTION_MUTE_MUSIC = "com.example.alarmnew.action.MUTE_MUSIC"
+        private const val ACTION_CHALLENGE_SHOWN = "com.example.alarmnew.action.CHALLENGE_SHOWN"
+        private const val ACTION_CHALLENGE_TOUCH = "com.example.alarmnew.action.CHALLENGE_TOUCH"
         private const val EXTRA_TASKS_COMPLETED = "tasksCompleted"
+        private const val CHALLENGE_INACTIVITY_MILLIS = 15_000L
 
         fun start(context: Context, alarm: RingingAlarm) {
             if (!RingingState.enqueue(alarm)) return
@@ -150,8 +199,12 @@ class RingingService : Service() {
             context.startService(serviceIntent(context, ACTION_SNOOZE, alarm))
         }
 
-        fun muteMusic(context: Context, alarm: RingingAlarm) {
-            context.startService(serviceIntent(context, ACTION_MUTE_MUSIC, alarm))
+        fun challengeShown(context: Context, alarm: RingingAlarm) {
+            context.startService(serviceIntent(context, ACTION_CHALLENGE_SHOWN, alarm))
+        }
+
+        fun challengeTouched(context: Context, alarm: RingingAlarm) {
+            context.startService(serviceIntent(context, ACTION_CHALLENGE_TOUCH, alarm))
         }
 
         private fun serviceIntent(context: Context, action: String, alarm: RingingAlarm) =

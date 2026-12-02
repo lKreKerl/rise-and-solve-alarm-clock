@@ -26,9 +26,9 @@ internal class AlarmSignal(private val context: Context) {
     }
     private var player: MediaPlayer? = null
 
-    fun start(ringtoneUri: String?) {
+    fun start(ringtoneUri: String?, playMusic: Boolean) {
         startVibration()
-        changeRingtone(ringtoneUri)
+        if (playMusic) changeRingtone(ringtoneUri) else stopAudio()
     }
 
     fun changeRingtone(ringtoneUri: String?) {

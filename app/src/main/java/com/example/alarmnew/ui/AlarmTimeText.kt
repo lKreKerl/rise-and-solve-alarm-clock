@@ -1,6 +1,7 @@
 package com.example.alarmnew.ui
 
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +36,12 @@ internal fun alarmScheduledMessage(context: Context, triggerAt: Long, now: Long 
         date.sameDayAs(today) -> context.getString(R.string.alarm_set_today, clock)
         date.sameDayAs(tomorrow) -> context.getString(R.string.alarm_set_tomorrow, clock)
         else -> {
-            val day = SimpleDateFormat("d MMMM", Locale.forLanguageTag("ru")).format(Date(triggerAt))
+            val locales = context.resources.configuration.locales
+            val locale = locales.getFirstMatch(arrayOf("en", "ru"))
+                ?.takeIf { it.language == "en" || it.language == "ru" }
+                ?: Locale.ENGLISH
+            val pattern = DateFormat.getBestDateTimePattern(locale, "MMMMd")
+            val day = SimpleDateFormat(pattern, locale).format(Date(triggerAt))
             context.getString(R.string.alarm_set_date, day, clock)
         }
     }

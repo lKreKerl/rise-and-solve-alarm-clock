@@ -1,0 +1,125 @@
+<resources>
+    <string name="app_name">Будильники</string>
+    <string name="settings">Настройки</string>
+    <string name="back">Назад</string>
+    <string name="add_alarm">Добавить будильник</string>
+    <string name="edit_alarm">Редактировать будильник</string>
+    <string name="no_alarms">Будильников пока нет</string>
+    <string name="alarm_time_format">%1$02d:%2$02d</string>
+    <string name="alarm_nearest">До ближайшего будильника %1$s</string>
+    <string name="alarm_less_than_minute">меньше минуты</string>
+    <string name="alarm_minutes_left">%1$d мин</string>
+    <string name="alarm_hours_left">%1$d ч %2$d мин</string>
+    <string name="alarm_days_left">%1$d д %2$d ч</string>
+    <string name="alarm_set_today">Будильник прозвенит сегодня в %1$s</string>
+    <string name="alarm_set_tomorrow">Будильник прозвенит завтра в %1$s</string>
+    <string name="alarm_set_date">Будильник прозвенит %1$s в %2$s</string>
+    <string name="alarm_switch">Будильник на %1$s, %2$s</string>
+    <string name="repeat_days">Дни повтора</string>
+    <string name="once">Один раз</string>
+    <string name="daily">Каждый день</string>
+    <string name="weekdays">По будням</string>
+    <string name="weekends">По выходным</string>
+    <string name="save">Сохранить</string>
+    <string name="delete_alarm">Удалить будильник</string>
+    <string name="confirm_delete_alarm">Удалить будильник?</string>
+    <string name="delete">Удалить</string>
+    <string name="cancel">Отмена</string>
+    <string name="alarm_channel">Срабатывание будильника</string>
+    <string name="ringing_title">Будильник</string>
+    <string name="dismiss_alarm">Выключить</string>
+    <string name="snooze_alarm">Отложить на 5 минут</string>
+    <string name="alarm_snoozed_status">%1$s · Отложен</string>
+    <string name="snooze_unavailable">Не удалось отложить сигнал. Проверьте доступ к точным будильникам.</string>
+    <string name="alarm_tasks">Задания на пробуждение</string>
+    <string name="task_addition">Арифметика</string>
+    <string name="task_memory">Память</string>
+    <string name="task_chase">Догони меня</string>
+    <string name="task_selection">Режим запуска заданий</string>
+    <string name="all_tasks">Все выбранные</string>
+    <string name="random_task_count">%1$d из %2$d случайно</string>
+    <string name="task_open_settings">Настроить задание «%1$s»</string>
+    <string name="task_selected">Выбрано</string>
+    <string name="task_not_selected">Нажмите, чтобы выбрать</string>
+    <string name="task_status_level">%1$s · %2$s</string>
+    <string name="task_play_example">Показать пример</string>
+    <string name="task_difficulty">Сложность</string>
+    <string name="difficulty_very_easy">Очень лёгкий</string>
+    <string name="difficulty_easy">Лёгкий</string>
+    <string name="difficulty_medium">Средний</string>
+    <string name="difficulty_hard">Сложный</string>
+    <string name="difficulty_very_hard">Очень сложный</string>
+    <string name="arithmetic_very_easy_info">Сложение или вычитание двух цифр.</string>
+    <string name="arithmetic_easy_info">Сложение или вычитание двузначных чисел.</string>
+    <string name="arithmetic_medium_info">Сложите или вычтите двузначные числа, затем умножьте результат на цифру от 2 до 9.</string>
+    <string name="arithmetic_hard_info">Умножьте двузначное число на цифру от 2 до 9, затем прибавьте или вычтите двузначное число.</string>
+    <string name="arithmetic_very_hard_info">Сложите или вычтите двузначные числа, затем умножьте результат на двузначное число.</string>
+    <string name="addition_count">Примеров подряд</string>
+    <string name="memory_length">Плиток в последовательности</string>
+    <string name="memory_rounds">Последовательностей подряд</string>
+    <string name="chase_count">Сколько раз поймать кнопку</string>
+    <string name="chase_easy_info">Большая кнопка перемещается по четырём углам.</string>
+    <string name="chase_medium_info">Кнопка поменьше перемещается между пятью позициями.</string>
+    <string name="chase_hard_info">Маленькая кнопка перемещается между девятью позициями.</string>
+    <string name="task_decrease_value">Уменьшить. %1$s</string>
+    <string name="task_increase_value">Увеличить. %1$s</string>
+    <string name="task_progress">%1$d из %2$d</string>
+    <string name="arithmetic_prompt">%1$s = ?</string>
+    <string name="task_answer">Ответ</string>
+    <string name="check_answer">Проверить ответ</string>
+    <string name="wrong_answer">Попробуйте ещё раз</string>
+    <string name="memory_remember">Запомните порядок вспышек</string>
+    <string name="memory_recall">Нажмите плитки в том же порядке</string>
+    <string name="memory_retry">Порядок не совпал. Смотрите ещё раз</string>
+    <string name="memory_input_progress">Плиток %1$d из %2$d</string>
+    <string name="memory_tile">Плитка %1$d</string>
+    <string name="memory_tile_lit">Плитка %1$d подсвечена</string>
+    <string name="memory_difficulty_info">Поле %1$d × %1$d. Плитки вспыхивают %2$s.</string>
+    <string name="memory_speed_slow">медленно</string>
+    <string name="memory_speed_medium">в среднем темпе</string>
+    <string name="memory_speed_fast">быстро</string>
+    <string name="chase_progress">Поймано %1$d из %2$d</string>
+    <string name="catch_button">Поймать</string>
+    <string name="alarm_tone">Мелодия будильника</string>
+    <string name="system_alarm_tone">Системная мелодия</string>
+    <string name="inherited_alarm_tone">По умолчанию приложения (%1$s)</string>
+    <string name="choose_alarm_tone">Выбрать мелодию</string>
+    <string name="reset_alarm_tone">Сбросить</string>
+    <string name="alarm_tone_picker_unavailable">На этом устройстве недоступен системный выбор мелодии.</string>
+    <string name="alarm_theme">Тема</string>
+    <string name="alarm_style">Стиль</string>
+    <string name="alarm_style_material">Material 3</string>
+    <string name="alarm_style_liquid_glass">Liquid Glass</string>
+    <string name="alarm_accent">Цвет</string>
+    <string name="alarm_system_option">По системе</string>
+    <string name="alarm_light_theme">Светлая</string>
+    <string name="alarm_dark_theme">Тёмная</string>
+    <string name="alarm_accent_purple">Фиолетовый</string>
+    <string name="alarm_accent_blue">Синий</string>
+    <string name="alarm_accent_green">Зелёный</string>
+    <string name="alarm_accent_orange">Оранжевый</string>
+    <string name="allow_alarm_access">Разрешить</string>
+    <string name="exact_alarm_access">Разрешите точные будильники в настройках Android.</string>
+    <string name="alarm_notification_access">Включите уведомления, чтобы видеть сигнал будильника.</string>
+    <string name="alarm_channel_access">Включите канал «Срабатывание будильника», чтобы видеть сигнал.</string>
+    <string name="alarm_full_screen_access">Разрешите показ будильника на заблокированном экране.</string>
+
+    <string-array name="alarm_days">
+        <item>Пн</item>
+        <item>Вт</item>
+        <item>Ср</item>
+        <item>Чт</item>
+        <item>Пт</item>
+        <item>Сб</item>
+        <item>Вс</item>
+    </string-array>
+    <string-array name="alarm_day_names">
+        <item>Понедельник</item>
+        <item>Вторник</item>
+        <item>Среда</item>
+        <item>Четверг</item>
+        <item>Пятница</item>
+        <item>Суббота</item>
+        <item>Воскресенье</item>
+    </string-array>
+</resources>

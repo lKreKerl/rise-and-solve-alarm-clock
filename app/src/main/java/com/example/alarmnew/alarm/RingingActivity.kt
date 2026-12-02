@@ -2,6 +2,7 @@ package com.example.alarmnew.alarm
 
 import android.os.Build
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,6 +42,7 @@ import com.example.alarmnew.ui.theme.glassSection
 
 class RingingActivity : ComponentActivity() {
     private val settings by lazy { AlarmSettingsRepository(applicationContext).load() }
+    private var lastTouchEventTime = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,21 +60,41 @@ class RingingActivity : ComponentActivity() {
             } else {
                 AlarmNewTheme(mode = settings.theme, accent = settings.accent, style = settings.style) {
                     key(current.id, current.triggerAt) {
+                        LaunchedEffect(Unit) {
+                            if (current.tasks.isNotEmpty()) RingingService.challengeShown(this@RingingActivity, current)
+                        }
                         RingingScreen(
                             current,
                             onDismiss = { RingingService.dismiss(this, current, tasksCompleted = current.tasks.isNotEmpty()) },
                             onSnooze = { RingingService.snooze(this, current) },
-                            onTaskSolved = { RingingService.muteMusic(this, current) },
+                            onChallengeInput = { RingingService.challengeTouched(this, current) },
                         )
                     }
                 }
             }
         }
     }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val alarm = RingingState.alarm.value
+        if (alarm != null && alarm.tasks.isNotEmpty()) {
+            val refresh = when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> true
+                MotionEvent.ACTION_MOVE -> event.eventTime - lastTouchEventTime >= 250L
+                else -> false
+            }
+            if (refresh) {
+                lastTouchEventTime = event.eventTime
+                RingingService.challengeTouched(this, alarm)
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
 }
 
 @Composable
-private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: () -> Unit, onTaskSolved: () -> Unit) {
+private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: () -> Unit, onChallengeInput: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = alarmScreenColor(MaterialTheme.colorScheme.surface),
@@ -98,7 +120,7 @@ private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: 
                         Text(stringResource(R.string.dismiss_alarm), style = MaterialTheme.typography.titleMedium)
                     }
                 } else {
-                    RingingChallenges(alarm, onTaskSolved = onTaskSolved, onComplete = onDismiss)
+                    RingingChallenges(alarm, onInput = onChallengeInput, onComplete = onDismiss)
                 }
                 if (alarm.snoozeEnabled) {
                     OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
