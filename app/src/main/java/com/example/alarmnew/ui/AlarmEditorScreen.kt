@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -87,6 +88,36 @@ internal fun AlarmEditorScreen(
                 colors = alarmTopBarColors(),
             )
         },
+        bottomBar = {
+            Row(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (alarm != null) {
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Text(stringResource(R.string.delete_alarm), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                Button(
+                    onClick = {
+                        onSave(
+                            Alarm(
+                                id = alarm?.id ?: UUID.randomUUID().toString(),
+                                hour = time.hour,
+                                minute = time.minute,
+                                repeatDays = selectedDays.toSet(),
+                                enabled = true,
+                                snoozeEnabled = snoozeEnabled,
+                                tasks = tasks,
+                                ringtoneUri = ringtoneUri,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.save)) }
+            }
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -127,30 +158,6 @@ internal fun AlarmEditorScreen(
                 )
             }
             TaskSettingsEditor(settings = tasks, onChange = { tasks = it })
-            Button(
-                onClick = {
-                    onSave(
-                        Alarm(
-                            id = alarm?.id ?: UUID.randomUUID().toString(),
-                            hour = time.hour,
-                            minute = time.minute,
-                            repeatDays = selectedDays.toSet(),
-                            enabled = true,
-                            snoozeEnabled = snoozeEnabled,
-                            tasks = tasks,
-                            ringtoneUri = ringtoneUri,
-                        ),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.save))
-            }
-            if (alarm != null) {
-                TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.delete_alarm), color = MaterialTheme.colorScheme.error)
-                }
-            }
         }
     }
 

@@ -96,6 +96,7 @@ internal class AlarmRepository(context: Context) {
         val selected = data.optJSONArray("selected") ?: JSONArray()
         val names = (0 until selected.length()).map(selected::optString).toSet()
         val tasks = AlarmTask.entries.filter { it.name in names }.toSet()
+        val options = data.optJSONObject("options")
         return AlarmTaskSettings(
             selected = tasks,
             randomCount = data.optInt("randomCount").takeIf { it in 1 until tasks.size },
@@ -105,10 +106,19 @@ internal class AlarmRepository(context: Context) {
             memoryLength = data.optInt("memoryLength", defaults.memoryLength).coerceIn(AlarmTaskSettings.MEMORY_RANGE),
             memoryDifficulty = TaskDifficulty.entries.firstOrNull { it.name == data.optString("memoryDifficulty") }
                 ?: defaults.memoryDifficulty,
-            memoryRounds = data.optInt("memoryRounds", defaults.memoryRounds).coerceIn(AlarmTaskSettings.MEMORY_ROUNDS_RANGE),
+            memoryRounds = data.optInt("memoryRounds", defaults.memoryRounds).coerceIn(AlarmTaskSettings.ROUNDS_RANGE),
             chaseTaps = data.optInt("chaseTaps", defaults.chaseTaps).coerceIn(AlarmTaskSettings.CHASE_RANGE),
             chaseDifficulty = TaskDifficulty.entries.firstOrNull { it.name == data.optString("chaseDifficulty") }
                 ?: defaults.chaseDifficulty,
+            options = buildMap {
+                for (task in AlarmTask.entries) {
+                    val saved = options?.optJSONObject(task.name) ?: continue
+                    val difficulty = TaskDifficulty.entries.firstOrNull { it.name == saved.optString("difficulty") }
+                        ?: TaskDifficulty.EASY
+                    val rounds = saved.optInt("rounds", 1).coerceIn(AlarmTaskSettings.ROUNDS_RANGE)
+                    put(task, TaskOptions(difficulty, rounds))
+                }
+            },
         )
     }
 
@@ -122,6 +132,11 @@ internal class AlarmRepository(context: Context) {
         .put("memoryRounds", tasks.memoryRounds)
         .put("chaseTaps", tasks.chaseTaps)
         .put("chaseDifficulty", tasks.chaseDifficulty.name)
+        .put("options", JSONObject().apply {
+            tasks.options.forEach { (task, option) ->
+                put(task.name, JSONObject().put("difficulty", option.difficulty.name).put("rounds", option.rounds))
+            }
+        })
 
     private companion object {
         const val PREFERENCES_NAME = "alarms"

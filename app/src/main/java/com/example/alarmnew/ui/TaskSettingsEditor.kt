@@ -46,6 +46,7 @@ import com.example.alarmnew.R
 import com.example.alarmnew.alarm.AlarmTask
 import com.example.alarmnew.alarm.AlarmTaskSettings
 import com.example.alarmnew.alarm.ArithmeticDifficulty
+import com.example.alarmnew.alarm.Direction
 import com.example.alarmnew.alarm.TaskDifficulty
 import com.example.alarmnew.ui.theme.alarmScreenColor
 import com.example.alarmnew.ui.theme.glassPanel
@@ -109,11 +110,9 @@ private fun taskModeText(chosen: Int?, available: Int): String =
 private fun TaskCard(task: AlarmTask, settings: AlarmTaskSettings, onSettings: () -> Unit, onToggle: () -> Unit) {
     val title = stringResource(task.title)
     val isSelected = task in settings.selected
-    val level = stringResource(when (task) {
-        AlarmTask.ADDITION -> settings.arithmeticDifficulty.title
-        AlarmTask.MEMORY -> settings.memoryDifficulty.title
-        AlarmTask.CHASE -> settings.chaseDifficulty.title
-    })
+    val level = stringResource(
+        if (task == AlarmTask.ADDITION) settings.arithmeticDifficulty.title else settings.optionsFor(task).difficulty.title,
+    )
     val status = stringResource(if (isSelected) R.string.task_selected else R.string.task_not_selected)
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(22.dp)
@@ -184,23 +183,25 @@ private fun TaskDetailsDialog(
                             draft = draft.copy(additionCount = it)
                         }
                     }
-                    AlarmTask.MEMORY, AlarmTask.CHASE -> {
+                    else -> {
+                        val current = draft.optionsFor(task)
                         TaskDifficulty.entries.forEach { level ->
-                            val option = if (task == AlarmTask.MEMORY) draft.copy(memoryDifficulty = level) else draft.copy(chaseDifficulty = level)
-                            val current = if (task == AlarmTask.MEMORY) draft.memoryDifficulty else draft.chaseDifficulty
-                            DifficultyOption(level.title, taskDescription(task, option), current == level) { draft = option }
+                            val option = draft.withOptions(task, current.copy(difficulty = level))
+                            DifficultyOption(level.title, taskDescription(task, option), current.difficulty == level) { draft = option }
                         }
                         if (task == AlarmTask.MEMORY) {
                             CountControl(R.string.memory_length, draft.memoryLength, AlarmTaskSettings.MEMORY_RANGE) {
                                 draft = draft.copy(memoryLength = it)
                             }
-                            CountControl(R.string.memory_rounds, draft.memoryRounds, AlarmTaskSettings.MEMORY_ROUNDS_RANGE) {
-                                draft = draft.copy(memoryRounds = it)
-                            }
-                        } else {
-                            CountControl(R.string.chase_count, draft.chaseTaps, AlarmTaskSettings.CHASE_RANGE) {
-                                draft = draft.copy(chaseTaps = it)
-                            }
+                        }
+                        val label = when (task) {
+                            AlarmTask.MEMORY -> R.string.memory_rounds
+                            AlarmTask.CHASE -> R.string.chase_count
+                            else -> R.string.task_rounds
+                        }
+                        val range = if (task == AlarmTask.CHASE) AlarmTaskSettings.CHASE_RANGE else AlarmTaskSettings.ROUNDS_RANGE
+                        CountControl(label, current.rounds, range) {
+                            draft = draft.withOptions(task, current.copy(rounds = it))
                         }
                     }
                 }
@@ -230,9 +231,9 @@ private fun DifficultyOption(title: Int, description: String, selected: Boolean,
 private fun TaskPreview(task: AlarmTask, settings: AlarmTaskSettings, demo: Int = 0) {
     val colors = MaterialTheme.colorScheme
     val (tint, onTint) = when (task) {
-        AlarmTask.ADDITION -> colors.primaryContainer to colors.onPrimaryContainer
-        AlarmTask.MEMORY -> colors.tertiaryContainer to colors.onTertiaryContainer
-        AlarmTask.CHASE -> colors.secondaryContainer to colors.onSecondaryContainer
+        AlarmTask.MEMORY, AlarmTask.PICTURE, AlarmTask.COLOR, AlarmTask.TIMING -> colors.tertiaryContainer to colors.onTertiaryContainer
+        AlarmTask.CHASE, AlarmTask.ODD_ONE, AlarmTask.OPPOSITE -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> colors.primaryContainer to colors.onPrimaryContainer
     }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 76.dp)
@@ -264,6 +265,7 @@ private fun TaskPreview(task: AlarmTask, settings: AlarmTaskSettings, demo: Int 
                 color = colors.onPrimary,
                 style = MaterialTheme.typography.labelLarge,
             )
+            else -> ChallengePreview(task, settings.optionsFor(task).difficulty, onTint)
         }
     }
 }
@@ -288,12 +290,26 @@ private fun CountControl(label: Int, value: Int, range: IntRange, onChange: (Int
 }
 
 @Composable
-private fun taskDescription(task: AlarmTask, settings: AlarmTaskSettings): String = when (task) {
-    AlarmTask.ADDITION -> stringResource(settings.arithmeticDifficulty.description)
-    AlarmTask.MEMORY -> stringResource(
-        R.string.memory_difficulty_info, settings.memoryDifficulty.boardSize, stringResource(settings.memoryDifficulty.memorySpeed),
-    )
-    AlarmTask.CHASE -> stringResource(settings.chaseDifficulty.chaseDescription)
+private fun taskDescription(task: AlarmTask, settings: AlarmTaskSettings): String {
+    val difficulty = settings.optionsFor(task).difficulty
+    val side = difficulty.boardSize
+    return when (task) {
+        AlarmTask.ADDITION -> stringResource(settings.arithmeticDifficulty.description)
+        AlarmTask.MEMORY -> stringResource(R.string.memory_difficulty_info, side, stringResource(difficulty.memorySpeed))
+        AlarmTask.CHASE -> stringResource(difficulty.chaseDescription)
+        AlarmTask.COLOR -> stringResource(R.string.color_info, side + 1)
+        AlarmTask.ORDER -> stringResource(R.string.order_info, side * side)
+        AlarmTask.ODD_ONE -> stringResource(R.string.odd_info, side + 1)
+        AlarmTask.MAZE -> stringResource(R.string.maze_info, side + 1)
+        AlarmTask.OPPOSITE -> stringResource(R.string.opposite_info, Direction.choices(difficulty).size)
+        AlarmTask.PICTURE -> stringResource(R.string.picture_info, side)
+        AlarmTask.TIMING -> stringResource(when (difficulty) {
+            TaskDifficulty.EASY -> R.string.timing_easy_info
+            TaskDifficulty.MEDIUM -> R.string.timing_medium_info
+            TaskDifficulty.HARD -> R.string.timing_hard_info
+        })
+        AlarmTask.RETYPE -> stringResource(R.string.retype_info, side * 2)
+    }
 }
 
 internal val AlarmTask.title: Int
@@ -301,6 +317,14 @@ internal val AlarmTask.title: Int
         AlarmTask.ADDITION -> R.string.task_addition
         AlarmTask.MEMORY -> R.string.task_memory
         AlarmTask.CHASE -> R.string.task_chase
+        AlarmTask.COLOR -> R.string.task_color
+        AlarmTask.ORDER -> R.string.task_order
+        AlarmTask.ODD_ONE -> R.string.task_odd_one
+        AlarmTask.MAZE -> R.string.task_maze
+        AlarmTask.OPPOSITE -> R.string.task_opposite
+        AlarmTask.PICTURE -> R.string.task_picture
+        AlarmTask.TIMING -> R.string.task_timing
+        AlarmTask.RETYPE -> R.string.task_retype
     }
 
 private val ArithmeticDifficulty.title: Int

@@ -41,10 +41,8 @@ internal fun RingingChallenges(alarm: RingingAlarm, onInput: () -> Unit, onCompl
     var taskIndex by rememberSaveable { mutableStateOf(0) }
     val task = alarm.tasks[taskIndex]
     val next: () -> Unit = {
-        if (taskIndex == alarm.tasks.lastIndex) {
-            onComplete()
-        } else {
-            taskIndex += 1
+        if (alarm.tasks[taskIndex] == task) {
+            if (taskIndex == alarm.tasks.lastIndex) onComplete() else taskIndex += 1
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -57,6 +55,7 @@ internal fun RingingChallenges(alarm: RingingAlarm, onInput: () -> Unit, onCompl
                     alarm.taskSettings.memoryDifficulty, alarm.taskSettings.memoryLength, alarm.taskSettings.memoryRounds, next,
                 )
                 AlarmTask.CHASE -> ChaseChallenge(alarm.taskSettings.chaseDifficulty, alarm.taskSettings.chaseTaps, next)
+                else -> ChallengeRounds(task, alarm.taskSettings.optionsFor(task), onInput, next)
             }
         }
     }

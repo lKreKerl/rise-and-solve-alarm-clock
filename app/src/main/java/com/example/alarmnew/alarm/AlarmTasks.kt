@@ -3,7 +3,9 @@ package com.example.alarmnew.alarm
 import java.io.Serializable
 import kotlin.random.Random
 
-internal enum class AlarmTask { ADDITION, MEMORY, CHASE }
+internal enum class AlarmTask {
+    ADDITION, MEMORY, CHASE, COLOR, ORDER, ODD_ONE, MAZE, OPPOSITE, PICTURE, TIMING, RETYPE,
+}
 
 internal enum class ArithmeticDifficulty(val example: String) {
     VERY_EASY("8 − 3"),
@@ -18,6 +20,11 @@ internal enum class TaskDifficulty(val boardSize: Int, val flashMillis: Long) {
     MEDIUM(3, 480),
     HARD(4, 340),
 }
+
+internal data class TaskOptions(
+    val difficulty: TaskDifficulty = TaskDifficulty.EASY,
+    val rounds: Int = 1,
+) : Serializable
 
 internal data class ArithmeticProblem(val expression: String, val answer: Int) : Serializable
 
@@ -78,7 +85,20 @@ internal data class AlarmTaskSettings(
     val memoryRounds: Int = 1,
     val chaseTaps: Int = 3,
     val chaseDifficulty: TaskDifficulty = TaskDifficulty.MEDIUM,
+    val options: Map<AlarmTask, TaskOptions> = emptyMap(),
 ) : Serializable {
+    fun optionsFor(task: AlarmTask): TaskOptions = when (task) {
+        AlarmTask.MEMORY -> TaskOptions(memoryDifficulty, memoryRounds)
+        AlarmTask.CHASE -> TaskOptions(chaseDifficulty, chaseTaps)
+        else -> options[task] ?: TaskOptions()
+    }
+
+    fun withOptions(task: AlarmTask, value: TaskOptions): AlarmTaskSettings = when (task) {
+        AlarmTask.MEMORY -> copy(memoryDifficulty = value.difficulty, memoryRounds = value.rounds)
+        AlarmTask.CHASE -> copy(chaseDifficulty = value.difficulty, chaseTaps = value.rounds)
+        else -> copy(options = options + (task to value))
+    }
+
     fun chooseTasks(): List<AlarmTask> {
         val available = AlarmTask.entries.filter { it in selected }
         val count = randomCount?.takeIf { it in 1 until available.size } ?: return available
@@ -88,7 +108,7 @@ internal data class AlarmTaskSettings(
     companion object {
         val ADDITION_RANGE = 1..5
         val MEMORY_RANGE = 3..8
-        val MEMORY_ROUNDS_RANGE = 1..5
+        val ROUNDS_RANGE = 1..5
         val CHASE_RANGE = 1..8
     }
 }
