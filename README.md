@@ -9,7 +9,7 @@ Download the signed APK from the [latest GitHub release](https://github.com/lKre
 To verify the APK, compare its SHA-256 hash with the corresponding entry in `SHA256SUMS.txt` from the same release. On Windows, run the following command in the download folder. Use the APK file name for the version you downloaded.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Rise-and-Solve-Alarm-Clock-1.0.0.apk
+Get-FileHash -Algorithm SHA256 .\Rise-and-Solve-Alarm-Clock-1.1.0.apk
 ```
 
 ## Features
