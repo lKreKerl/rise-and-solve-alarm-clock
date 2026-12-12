@@ -6,6 +6,8 @@ import com.example.alarmnew.settings.AlarmSettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+internal const val CHALLENGE_INACTIVITY_MILLIS = 15_000L
+
 internal data class RingingAlarm(
     val id: String,
     val triggerAt: Long,

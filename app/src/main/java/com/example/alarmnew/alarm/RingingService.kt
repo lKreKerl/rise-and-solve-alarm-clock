@@ -186,7 +186,6 @@ class RingingService : Service() {
         private const val ACTION_CHALLENGE_SHOWN = "com.example.alarmnew.action.CHALLENGE_SHOWN"
         private const val ACTION_CHALLENGE_TOUCH = "com.example.alarmnew.action.CHALLENGE_TOUCH"
         private const val EXTRA_TASKS_COMPLETED = "tasksCompleted"
-        private const val CHALLENGE_INACTIVITY_MILLIS = 15_000L
 
         fun start(context: Context, alarm: RingingAlarm) {
             if (!RingingState.enqueue(context, alarm)) return

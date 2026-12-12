@@ -120,7 +120,7 @@ private fun RingingScreen(alarm: RingingAlarm, onDismiss: () -> Unit, onSnooze: 
                         Text(stringResource(R.string.dismiss_alarm), style = MaterialTheme.typography.titleMedium)
                     }
                 } else {
-                    RingingChallenges(alarm, onInput = onChallengeInput, onComplete = onDismiss)
+                    RingingChallenges(alarm.tasks, alarm.taskSettings, onInput = onChallengeInput, onComplete = onDismiss)
                 }
                 if (alarm.snoozeEnabled) {
                     OutlinedButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {

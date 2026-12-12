@@ -30,32 +30,37 @@ import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.AlarmTask
 import com.example.alarmnew.alarm.ArithmeticDifficulty
-import com.example.alarmnew.alarm.RingingAlarm
+import com.example.alarmnew.alarm.AlarmTaskSettings
 import com.example.alarmnew.alarm.TaskDifficulty
 import com.example.alarmnew.alarm.memorySequence
 import com.example.alarmnew.alarm.newProblem
 import kotlin.random.Random
 
 @Composable
-internal fun RingingChallenges(alarm: RingingAlarm, onInput: () -> Unit, onComplete: () -> Unit) {
+internal fun RingingChallenges(
+    tasks: List<AlarmTask>,
+    taskSettings: AlarmTaskSettings,
+    onInput: () -> Unit,
+    onComplete: () -> Unit,
+) {
     var taskIndex by rememberSaveable { mutableStateOf(0) }
-    val task = alarm.tasks[taskIndex]
+    val task = tasks[taskIndex]
     val next: () -> Unit = {
-        if (alarm.tasks[taskIndex] == task) {
-            if (taskIndex == alarm.tasks.lastIndex) onComplete() else taskIndex += 1
+        if (tasks[taskIndex] == task) {
+            if (taskIndex == tasks.lastIndex) onComplete() else taskIndex += 1
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (alarm.tasks.size > 1) Text(stringResource(R.string.task_progress, taskIndex + 1, alarm.tasks.size))
+        if (tasks.size > 1) Text(stringResource(R.string.task_progress, taskIndex + 1, tasks.size))
         Text(stringResource(task.title), style = MaterialTheme.typography.titleLarge)
         key(task) {
             when (task) {
-                AlarmTask.ADDITION -> AdditionChallenge(alarm.taskSettings.arithmeticDifficulty, alarm.taskSettings.additionCount, onInput, next)
+                AlarmTask.ADDITION -> AdditionChallenge(taskSettings.arithmeticDifficulty, taskSettings.additionCount, onInput, next)
                 AlarmTask.MEMORY -> MemoryChallenge(
-                    alarm.taskSettings.memoryDifficulty, alarm.taskSettings.memoryLength, alarm.taskSettings.memoryRounds, next,
+                    taskSettings.memoryDifficulty, taskSettings.memoryLength, taskSettings.memoryRounds, next,
                 )
-                AlarmTask.CHASE -> ChaseChallenge(alarm.taskSettings.chaseDifficulty, alarm.taskSettings.chaseTaps, next)
-                else -> ChallengeRounds(task, alarm.taskSettings.optionsFor(task), onInput, next)
+                AlarmTask.CHASE -> ChaseChallenge(taskSettings.chaseDifficulty, taskSettings.chaseTaps, next)
+                else -> ChallengeRounds(task, taskSettings.optionsFor(task), onInput, next)
             }
         }
     }

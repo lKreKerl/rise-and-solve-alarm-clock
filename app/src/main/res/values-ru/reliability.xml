@@ -11,4 +11,9 @@
     <string name="stop_after_info">Через это время сигнал прекратится, а будильник будет отмечен как пропущенный.</string>
     <string name="missed_channel">Пропущенные будильники</string>
     <string name="missed_alarm">Пропущен будильник</string>
+    <string name="test_alarm">Проверить</string>
+    <string name="preview_alarm">Пробный звонок</string>
+    <string name="preview_all_tasks">Пройдите все выбранные задания. Расписание не изменится.</string>
+    <string name="preview_no_tasks">Пробный звонок не изменит расписание.</string>
+    <string name="stop_preview">Остановить проверку</string>
 </resources>

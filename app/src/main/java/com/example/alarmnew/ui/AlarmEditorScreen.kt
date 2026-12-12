@@ -32,6 +32,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,6 +77,11 @@ internal fun AlarmEditorScreen(
     var snoozeEnabled by rememberSaveable { mutableStateOf(alarm?.snoozeEnabled ?: true) }
     var tasks by rememberSaveable { mutableStateOf(alarm?.tasks ?: AlarmTaskSettings()) }
     var ringtoneUri by rememberSaveable { mutableStateOf(alarm?.ringtoneUri) }
+    var preview by remember { mutableStateOf(false) }
+
+    if (preview) {
+        AlarmPreview(time.hour, time.minute, tasks, ringtoneUri ?: appDefaultRingtone) { preview = false }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -85,6 +91,9 @@ internal fun AlarmEditorScreen(
             TopAppBar(
                 title = { Text(stringResource(if (alarm == null) R.string.add_alarm else R.string.edit_alarm)) },
                 navigationIcon = { BackButton(onClick = onBack) },
+                actions = {
+                    TextButton(onClick = { preview = true }) { Text(stringResource(R.string.test_alarm)) }
+                },
                 colors = alarmTopBarColors(),
             )
         },
