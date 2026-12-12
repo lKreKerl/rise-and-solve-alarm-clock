@@ -9,6 +9,12 @@ import android.util.Log
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val controller = AlarmController(context)
+        // Elapsed time resets at reboot. An interrupted alarm cannot keep its old deadline.
+        if (intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED || intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            if (RingingState.alarm.value == null) {
+                RingingStore(context).markInterruptedAsMissed()
+            }
+        }
         when (intent.action) {
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
             Intent.ACTION_LOCKED_BOOT_COMPLETED,

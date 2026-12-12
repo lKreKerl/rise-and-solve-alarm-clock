@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -25,59 +26,73 @@ class RingingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var displayedAlarm: RingingAlarm? = null
     private var challengeShown = false
-    private val challengeWakeLock by lazy {
+    private var latestStartId = 0
+    private val autoStop = Runnable {
+        val active = displayedAlarm ?: return@Runnable
+        MissedAlarms(this).show(active.id, active.triggerAt)
+        finishAlarm(latestStartId)
+    }
+    private val ringingWakeLock by lazy {
         getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlarmNew:challengeTimer")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlarmNew:ringing")
             .apply { setReferenceCounted(false) }
     }
     private val resumeSignal = Runnable {
         val alarm = displayedAlarm
         if (alarm != null && alarm == RingingState.alarm.value) signal.start(alarm.ringtoneUri)
-        releaseChallengeWakeLock()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
+        RingingState.restore(this)
         val active = RingingState.alarm.value
+        if (active == null) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (displayedAlarm == null) {
+            startAlarm(active, fromQueue = false)
+            if (displayedAlarm != active) return restartMode()
+        }
         when {
-            intent?.action == ACTION_START && active != null -> startAlarm(active, fromQueue = false)
-
-            intent?.action == ACTION_DISMISS && active != null && intent.matches(active) -> {
+            intent?.action == ACTION_DISMISS && intent.matches(active) -> {
                 if (active.tasks.isEmpty() || intent.getBooleanExtra(EXTRA_TASKS_COMPLETED, false)) finishAlarm(startId)
             }
 
-            intent?.action == ACTION_CHALLENGE_SHOWN && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
+            intent?.action == ACTION_CHALLENGE_SHOWN && active.tasks.isNotEmpty() && intent.matches(active) -> {
                 if (!challengeShown) {
                     challengeShown = true
                     postponeSignal()
                 }
             }
 
-            intent?.action == ACTION_CHALLENGE_TOUCH && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
+            intent?.action == ACTION_CHALLENGE_TOUCH && active.tasks.isNotEmpty() && intent.matches(active) -> {
                 postponeSignal()
             }
 
-            intent?.action == ACTION_SNOOZE && active != null && active.snoozeEnabled && intent.matches(active) -> {
+            intent?.action == ACTION_SNOOZE && active.snoozeEnabled && intent.matches(active) -> {
                 if (AlarmController(this).snooze(active)) finishAlarm(startId)
                 else Toast.makeText(this, R.string.snooze_unavailable, Toast.LENGTH_SHORT).show()
             }
-
-            active == null -> stopSelf(startId)
         }
-        return START_NOT_STICKY
+        return restartMode()
     }
+
+    private fun restartMode() = if (RingingState.alarm.value == null) START_NOT_STICKY else START_STICKY
 
     override fun onDestroy() {
         cancelSignalTimer()
         signal.stop()
-        RingingState.clearIfCurrent(displayedAlarm)
+        if (RingingState.alarm.value == displayedAlarm) RingingState.clearMemory()
         super.onDestroy()
     }
 
     private fun finishAlarm(startId: Int) {
         cancelSignalTimer()
-        val next = RingingState.advance()
+        displayedAlarm = null
+        val next = RingingState.advance(this)
         Log.d("RingingService", "Alarm finished, another is waiting: ${next != null}")
         if (next != null) {
             startAlarm(next, fromQueue = true)
@@ -90,25 +105,28 @@ class RingingService : Service() {
 
     private fun startAlarm(alarm: RingingAlarm, fromQueue: Boolean) {
         challengeShown = false
-        showAlarm(alarm, launchFullScreen = !fromQueue)
+        val remaining = alarm.deadlineElapsed - SystemClock.elapsedRealtime()
+        showAlarm(alarm, launchFullScreen = !fromQueue && remaining > 0)
+        if (remaining <= 0) {
+            autoStop.run()
+            return
+        }
+        // Handler delays use uptime. Bound the lock to this alarm even during silent challenges.
+        ringingWakeLock.acquire(remaining + 5_000L)
+        handler.postDelayed(autoStop, remaining)
         if (alarm.tasks.isEmpty()) signal.start(alarm.ringtoneUri) else postponeSignal()
     }
 
     private fun postponeSignal() {
         handler.removeCallbacks(resumeSignal)
-        // Keep the timer running even if Android only shows a notification on a sleeping device.
-        challengeWakeLock.acquire(CHALLENGE_INACTIVITY_MILLIS + 5_000L)
         signal.stop()
         handler.postDelayed(resumeSignal, CHALLENGE_INACTIVITY_MILLIS)
     }
 
     private fun cancelSignalTimer() {
         handler.removeCallbacks(resumeSignal)
-        releaseChallengeWakeLock()
-    }
-
-    private fun releaseChallengeWakeLock() {
-        if (challengeWakeLock.isHeld) challengeWakeLock.release()
+        handler.removeCallbacks(autoStop)
+        if (ringingWakeLock.isHeld) ringingWakeLock.release()
     }
 
     private fun showAlarm(alarm: RingingAlarm, launchFullScreen: Boolean = true) {
@@ -171,12 +189,13 @@ class RingingService : Service() {
         private const val CHALLENGE_INACTIVITY_MILLIS = 15_000L
 
         fun start(context: Context, alarm: RingingAlarm) {
-            if (!RingingState.enqueue(alarm)) return
+            if (!RingingState.enqueue(context, alarm)) return
             try {
                 val intent = Intent(context, RingingService::class.java).setAction(ACTION_START)
                 ContextCompat.startForegroundService(context, intent)
             } catch (exception: RuntimeException) {
-                RingingState.clearIfCurrent(alarm)
+                RingingStore(context).markInterruptedAsMissed()
+                RingingState.clearMemory()
                 throw exception
             }
         }

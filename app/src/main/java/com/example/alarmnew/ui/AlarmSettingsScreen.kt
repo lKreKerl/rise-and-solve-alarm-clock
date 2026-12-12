@@ -29,6 +29,7 @@ import com.example.alarmnew.settings.AlarmAccent
 import com.example.alarmnew.settings.AlarmSettings
 import com.example.alarmnew.settings.AlarmStyle
 import com.example.alarmnew.settings.AlarmThemeMode
+import com.example.alarmnew.settings.alarmTimeouts
 import com.example.alarmnew.ui.theme.alarmScreenColor
 import com.example.alarmnew.ui.theme.alarmTopBarColors
 import com.example.alarmnew.ui.theme.glassSection
@@ -96,6 +97,19 @@ internal fun AlarmSettingsScreen(
                             leadingIcon = if (swatch != null) {
                                 { Box(Modifier.size(14.dp).background(swatch, CircleShape)) }
                             } else null,
+                        )
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().glassSection()) {
+                Text(stringResource(R.string.stop_after), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.stop_after_info), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    alarmTimeouts.forEach { minutes ->
+                        FilterChip(
+                            selected = settings.timeoutMinutes == minutes,
+                            onClick = { onChange(settings.copy(timeoutMinutes = minutes)) },
+                            label = { Text(stringResource(R.string.alarm_minutes_left, minutes)) },
                         )
                     }
                 }

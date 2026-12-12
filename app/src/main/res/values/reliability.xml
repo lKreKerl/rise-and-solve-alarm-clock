@@ -7,4 +7,8 @@
     <string name="volume_warning">Alarm volume is muted. Turn it up in sound settings.</string>
     <string name="check_ready">Enabled</string>
     <string name="open_android_settings">Open Android settings</string>
+    <string name="stop_after">Stop ringing after</string>
+    <string name="stop_after_info">Unanswered alarms stop automatically and are marked as missed.</string>
+    <string name="missed_channel">Missed alarms</string>
+    <string name="missed_alarm">Missed alarm</string>
 </resources>

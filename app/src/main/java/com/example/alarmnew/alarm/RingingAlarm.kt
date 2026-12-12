@@ -1,5 +1,8 @@
 package com.example.alarmnew.alarm
 
+import android.content.Context
+import android.os.SystemClock
+import com.example.alarmnew.settings.AlarmSettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -12,6 +15,7 @@ internal data class RingingAlarm(
     val tasks: List<AlarmTask>,
     val taskSettings: AlarmTaskSettings,
     val ringtoneUri: String?,
+    val deadlineElapsed: Long = 0,
 )
 
 internal object RingingState {
@@ -19,24 +23,45 @@ internal object RingingState {
     private val queued = ArrayDeque<RingingAlarm>()
     val alarm = current.asStateFlow()
 
-    fun enqueue(alarm: RingingAlarm): Boolean {
+    fun restore(context: Context) {
+        if (current.value != null) return
+        val saved = RingingStore(context).load()
+        if (saved.isEmpty()) return
+        current.value = saved.first()
+        queued.addAll(saved.drop(1))
+    }
+
+    fun enqueue(context: Context, alarm: RingingAlarm): Boolean {
+        val startService = current.value == null
+        restore(context)
         val active = current.value
         if (active == null) {
-            current.value = alarm
-            return true
+            current.value = alarm.withDeadline(context)
+        } else if (!active.sameEvent(alarm) && queued.none { it.sameEvent(alarm) }) {
+            queued.addLast(alarm)
         }
-        if (alarm != active && alarm !in queued) queued.addLast(alarm)
-        return false
+        persist(context)
+        return startService
     }
 
-    fun advance(): RingingAlarm? {
-        val next = queued.removeFirstOrNull()
-        current.value = next
-        return next
+    fun advance(context: Context): RingingAlarm? {
+        current.value = queued.removeFirstOrNull()?.withDeadline(context)
+        persist(context)
+        return current.value
     }
 
-    fun clearIfCurrent(alarm: RingingAlarm?) {
-        if (current.value != alarm) return
+    private fun persist(context: Context) {
+        RingingStore(context).save(listOfNotNull(current.value) + queued)
+    }
+
+    private fun RingingAlarm.withDeadline(context: Context): RingingAlarm {
+        val minutes = AlarmSettingsRepository(context).load().timeoutMinutes
+        return copy(deadlineElapsed = SystemClock.elapsedRealtime() + minutes * 60_000L)
+    }
+
+    private fun RingingAlarm.sameEvent(other: RingingAlarm) = id == other.id && triggerAt == other.triggerAt
+
+    fun clearMemory() {
         queued.clear()
         current.value = null
     }

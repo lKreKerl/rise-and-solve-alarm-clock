@@ -6,6 +6,7 @@ import java.util.concurrent.TimeUnit
 
 internal class AlarmController(context: Context) {
     val repository = AlarmRepository(context.applicationContext)
+    private val missed = MissedAlarms(context.applicationContext)
     private val scheduler = AlarmScheduler(context.applicationContext)
     private val settings = AlarmSettingsRepository(context.applicationContext)
 
@@ -38,16 +39,20 @@ internal class AlarmController(context: Context) {
         if (!canSchedule()) return
         val now = System.currentTimeMillis()
         repository.load().forEach { alarm ->
-            val updated = if (alarm.enabled && (!onlyMissing || alarm.scheduledAtMillis == null)) {
-                scheduleRegular(alarm, now)
-            } else {
-                alarm
+            val trigger = alarm.scheduledAtMillis
+            val overdue = !onlyMissing && alarm.enabled && trigger != null && trigger <= now
+            if (overdue) missed.show(alarm.id, requireNotNull(trigger))
+            val updated = when {
+                overdue && alarm.repeatDays.isEmpty() -> scheduleRegular(alarm.copy(enabled = false), now)
+                alarm.enabled && (!onlyMissing || trigger == null) -> scheduleRegular(alarm, now)
+                else -> alarm
             }
             if (!onlyMissing) {
                 updated.snoozedUntilMillis?.let { until ->
                     if (until > now) {
                         scheduleSnooze(updated, until)
                     } else {
+                        missed.show(updated.id, until)
                         scheduler.cancel(updated.id, snoozed = true)
                         repository.save(updated.copy(snoozedUntilMillis = null))
                     }
