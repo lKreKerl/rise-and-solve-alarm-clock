@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,7 +36,12 @@ import com.example.alarmnew.ui.theme.swatch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun AlarmSettingsScreen(settings: AlarmSettings, onBack: () -> Unit, onChange: (AlarmSettings) -> Unit) {
+internal fun AlarmSettingsScreen(
+    settings: AlarmSettings,
+    onBack: () -> Unit,
+    onChange: (AlarmSettings) -> Unit,
+    onOpenChecks: () -> Unit,
+) {
     Scaffold(
         containerColor = alarmScreenColor(),
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -51,6 +57,9 @@ internal fun AlarmSettingsScreen(settings: AlarmSettings, onBack: () -> Unit, on
             modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            OutlinedButton(onClick = onOpenChecks, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.alarm_checks))
+            }
             Column(Modifier.fillMaxWidth().glassSection()) {
                 Text(stringResource(R.string.alarm_style), style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

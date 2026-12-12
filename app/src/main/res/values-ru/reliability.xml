@@ -1,0 +1,10 @@
+<resources>
+    <string name="alarm_checks">Проверка будильника</string>
+    <string name="check_volume">Громкость будильника</string>
+    <string name="check_exact">Точные будильники</string>
+    <string name="check_notifications">Уведомления</string>
+    <string name="check_full_screen">Поверх экрана блокировки</string>
+    <string name="volume_warning">Звук будильника выключен. Увеличьте громкость в настройках звука.</string>
+    <string name="check_ready">Включено</string>
+    <string name="open_android_settings">Открыть настройки Android</string>
+</resources>

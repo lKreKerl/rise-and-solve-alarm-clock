@@ -57,7 +57,7 @@ internal fun AlarmListScreen(
     alarms: List<Alarm>,
     snackbar: SnackbarHostState,
     missingAccess: AlarmAccess?,
-    onOpenAccess: (AlarmAccess) -> Unit,
+    onOpenChecks: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (Alarm) -> Unit,
     onEnabledChange: (Alarm, Boolean) -> Unit,
@@ -130,8 +130,8 @@ internal fun AlarmListScreen(
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                                 Text(stringResource(missingAccess.message))
-                                TextButton(onClick = { onOpenAccess(missingAccess) }, modifier = Modifier.align(Alignment.End)) {
-                                    Text(stringResource(R.string.allow_alarm_access))
+                                TextButton(onClick = onOpenChecks, modifier = Modifier.align(Alignment.End)) {
+                                    Text(stringResource(R.string.alarm_checks))
                                 }
                             }
                         }

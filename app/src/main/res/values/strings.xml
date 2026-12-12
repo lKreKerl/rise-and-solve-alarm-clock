@@ -99,7 +99,6 @@
     <string name="alarm_accent_blue">Blue</string>
     <string name="alarm_accent_green">Green</string>
     <string name="alarm_accent_orange">Orange</string>
-    <string name="allow_alarm_access">Allow</string>
     <string name="exact_alarm_access">Allow exact alarms in Android settings.</string>
     <string name="alarm_notification_access">Turn on notifications to see ringing alarms.</string>
     <string name="alarm_channel_access">Enable the “Ringing alarms” channel to see alarm notifications.</string>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="alarm_checks">Alarm checks</string>
+    <string name="check_volume">Alarm volume</string>
+    <string name="check_exact">Exact alarms</string>
+    <string name="check_notifications">Notifications</string>
+    <string name="check_full_screen">Full-screen alerts</string>
+    <string name="volume_warning">Alarm volume is muted. Turn it up in sound settings.</string>
+    <string name="check_ready">Enabled</string>
+    <string name="open_android_settings">Open Android settings</string>
+</resources>

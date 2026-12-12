@@ -21,19 +21,12 @@ import com.example.alarmnew.alarm.AlarmController
 import com.example.alarmnew.settings.AlarmSettings
 import kotlinx.coroutines.launch
 
-private enum class Screen { Alarms, Editor, Settings }
-
-internal enum class AlarmAccess(val message: Int) {
-    Exact(R.string.exact_alarm_access),
-    Notifications(R.string.alarm_notification_access),
-    Channel(R.string.alarm_channel_access),
-    FullScreen(R.string.alarm_full_screen_access),
-}
+private enum class Screen { Alarms, Editor, Settings, Checks }
 
 @Composable
 internal fun AlarmApp(
     controller: AlarmController,
-    missingAccess: AlarmAccess?,
+    checks: Map<AlarmAccess, Boolean>,
     onOpenAccess: (AlarmAccess) -> Unit,
     settings: AlarmSettings,
     onSettingsChange: (AlarmSettings) -> Unit,
@@ -41,13 +34,14 @@ internal fun AlarmApp(
     val repository = controller.repository
     var alarms by remember(repository) { mutableStateOf(repository.load()) }
     var screen by rememberSaveable { mutableStateOf(Screen.Alarms) }
+    var checksFromSettings by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     fun goBack() {
-        screen = Screen.Alarms
+        screen = if (screen == Screen.Checks && checksFromSettings) Screen.Settings else Screen.Alarms
         editingId = null
     }
 
@@ -77,8 +71,11 @@ internal fun AlarmApp(
         Screen.Alarms -> AlarmListScreen(
             alarms = alarms,
             snackbar = snackbar,
-            missingAccess = missingAccess,
-            onOpenAccess = onOpenAccess,
+            missingAccess = checks.entries.firstOrNull { !it.value }?.key,
+            onOpenChecks = {
+                checksFromSettings = false
+                screen = Screen.Checks
+            },
             onAdd = { openEditor(null) },
             onEdit = ::openEditor,
             onEnabledChange = { alarm, enabled -> saveAndAnnounce(alarm.copy(enabled = enabled)) },
@@ -99,7 +96,14 @@ internal fun AlarmApp(
             },
         )
 
-        Screen.Settings -> AlarmSettingsScreen(settings, onBack = ::goBack, onChange = onSettingsChange)
+        Screen.Settings -> AlarmSettingsScreen(
+            settings, onBack = ::goBack, onChange = onSettingsChange,
+            onOpenChecks = {
+                checksFromSettings = true
+                screen = Screen.Checks
+            },
+        )
+        Screen.Checks -> AlarmChecksScreen(checks, onOpenAccess, ::goBack)
     }
 }
 

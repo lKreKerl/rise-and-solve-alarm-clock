@@ -2,7 +2,11 @@ package com.example.alarmnew
 
 import android.app.NotificationManager
 import android.content.Intent
+import android.database.ContentObserver
+import android.media.AudioManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -24,7 +28,12 @@ import com.example.alarmnew.ui.theme.AlarmNewTheme
 class MainActivity : ComponentActivity() {
     private val controller by lazy { AlarmController(applicationContext) }
     private val settingsRepository by lazy { AlarmSettingsRepository(applicationContext) }
-    private var missingAccess by mutableStateOf<AlarmAccess?>(null)
+    private var checks by mutableStateOf<Map<AlarmAccess, Boolean>>(emptyMap())
+    private val volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            checks = checks + (AlarmAccess.Volume to hasAlarmVolume())
+        }
+    }
     private var alarmSettings by mutableStateOf(AlarmSettings())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,7 +42,7 @@ class MainActivity : ComponentActivity() {
         alarmSettings = settingsRepository.load()
         setContent {
             AlarmNewTheme(mode = alarmSettings.theme, accent = alarmSettings.accent, style = alarmSettings.style) {
-                AlarmApp(controller, missingAccess, ::openAccessSettings, alarmSettings) { settings ->
+                AlarmApp(controller, checks, ::openAccessSettings, alarmSettings) { settings ->
                     settingsRepository.save(settings)
                     alarmSettings = settings
                 }
@@ -44,22 +53,36 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         controller.scheduleEnabled()
+        contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
         val notifications = getSystemService(NotificationManager::class.java)
-        missingAccess = when {
-            !controller.canSchedule() -> AlarmAccess.Exact
-            !NotificationManagerCompat.from(this).areNotificationsEnabled() -> AlarmAccess.Notifications
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                notifications.getNotificationChannel(RingingService.CHANNEL_ID)?.importance ==
-                NotificationManager.IMPORTANCE_NONE -> AlarmAccess.Channel
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                !notifications.canUseFullScreenIntent() -> AlarmAccess.FullScreen
-            else -> null
+        checks = buildMap {
+            put(AlarmAccess.Volume, hasAlarmVolume())
+            put(AlarmAccess.Exact, controller.canSchedule())
+            put(AlarmAccess.Notifications, NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = notifications.getNotificationChannel(RingingService.CHANNEL_ID)
+                if (channel != null) put(AlarmAccess.Channel, channel.importance != NotificationManager.IMPORTANCE_NONE)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                put(AlarmAccess.FullScreen, notifications.canUseFullScreenIntent())
+            }
         }
+    }
+
+    override fun onPause() {
+        contentResolver.unregisterContentObserver(volumeObserver)
+        super.onPause()
+    }
+
+    private fun hasAlarmVolume(): Boolean {
+        val audio = getSystemService(AudioManager::class.java)
+        return audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0 && !audio.isStreamMute(AudioManager.STREAM_ALARM)
     }
 
     private fun openAccessSettings(access: AlarmAccess) {
         val appUri = Uri.fromParts("package", packageName, null)
         val settings = when (access) {
+            AlarmAccess.Volume -> Intent(Settings.ACTION_SOUND_SETTINGS)
             AlarmAccess.Exact -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, appUri)
             AlarmAccess.Notifications -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
