@@ -17,7 +17,7 @@ Get-FileHash -Algorithm SHA256 .\Rise-and-Solve-Alarm-Clock-1.0.0.apk
 - Create one-time or weekly alarms, toggle them from the list, and choose a system ringtone globally or per alarm. Saving an alarm enables it and confirms when it will ring. The list shows the time until the next alarm.
 - Use the lock-screen alarm notification and an optional five-minute snooze. Scheduled alarms are restored after a reboot or a clock or time zone change.
 - Require arithmetic, a flashing-tile memory sequence, or a moving-button challenge to dismiss an alarm. Configure difficulty and repetitions for each, then require all selected challenges or a fresh random subset at each ring.
-- Challenge alarms start with vibration and 15 seconds of silence on the challenge screen. Touches and answer input restart the timer. The ringtone plays after 15 seconds of inactivity, and completing the challenges dismisses the alarm.
+- With challenges enabled, the ringtone and vibration start after 15 seconds of inactivity. Each touch or answer entry silences both and restarts the timer. Completing the challenges dismisses the alarm. Alarms without challenges ring and vibrate immediately.
 - Choose a system, light, or dark theme, an accent color, and either Material or Liquid Glass. The interface is available in English and Russian. On Android 13 and later, you can choose the language in Android's per-app language settings. Earlier versions use the device language.
 
 ## Build and run

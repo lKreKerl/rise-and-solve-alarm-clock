@@ -25,13 +25,15 @@ internal class AlarmSignal(private val context: Context) {
         context.getSystemService(Vibrator::class.java)
     }
     private var player: MediaPlayer? = null
+    private var ringing = false
+    private var currentRingtone: String? = null
 
-    fun start(ringtoneUri: String?, playMusic: Boolean) {
-        startVibration()
-        if (playMusic) changeRingtone(ringtoneUri) else stopAudio()
-    }
+    fun start(ringtoneUri: String?) {
+        if (ringing && currentRingtone == ringtoneUri) return
+        if (!ringing) startVibration()
+        ringing = true
+        currentRingtone = ringtoneUri
 
-    fun changeRingtone(ringtoneUri: String?) {
         stopAudio()
         val sources = listOfNotNull(
             ringtoneUri?.let(Uri::parse),
@@ -42,11 +44,13 @@ internal class AlarmSignal(private val context: Context) {
     }
 
     fun stop() {
+        if (!ringing) return
+        ringing = false
         vibrator?.cancel()
         stopAudio()
     }
 
-    fun stopAudio() {
+    private fun stopAudio() {
         val previous = player
         player = null
         previous?.release()

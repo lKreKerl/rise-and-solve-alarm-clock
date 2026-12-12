@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -23,9 +24,17 @@ class RingingService : Service() {
     private val signal by lazy { AlarmSignal(this) }
     private val handler = Handler(Looper.getMainLooper())
     private var displayedAlarm: RingingAlarm? = null
-    private var musicMuted = false
     private var challengeShown = false
-    private var resumeMusic: Runnable? = null
+    private val challengeWakeLock by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlarmNew:challengeTimer")
+            .apply { setReferenceCounted(false) }
+    }
+    private val resumeSignal = Runnable {
+        val alarm = displayedAlarm
+        if (alarm != null && alarm == RingingState.alarm.value) signal.start(alarm.ringtoneUri)
+        releaseChallengeWakeLock()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -41,12 +50,12 @@ class RingingService : Service() {
             intent?.action == ACTION_CHALLENGE_SHOWN && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
                 if (!challengeShown) {
                     challengeShown = true
-                    postponeMusic(active)
+                    postponeSignal()
                 }
             }
 
             intent?.action == ACTION_CHALLENGE_TOUCH && active != null && active.tasks.isNotEmpty() && intent.matches(active) -> {
-                postponeMusic(active)
+                postponeSignal()
             }
 
             intent?.action == ACTION_SNOOZE && active != null && active.snoozeEnabled && intent.matches(active) -> {
@@ -60,14 +69,14 @@ class RingingService : Service() {
     }
 
     override fun onDestroy() {
-        cancelMusicTimer()
+        cancelSignalTimer()
         signal.stop()
         RingingState.clearIfCurrent(displayedAlarm)
         super.onDestroy()
     }
 
     private fun finishAlarm(startId: Int) {
-        cancelMusicTimer()
+        cancelSignalTimer()
         val next = RingingState.advance()
         Log.d("RingingService", "Alarm finished, another is waiting: ${next != null}")
         if (next != null) {
@@ -80,43 +89,26 @@ class RingingService : Service() {
     }
 
     private fun startAlarm(alarm: RingingAlarm, fromQueue: Boolean) {
-        val previous = displayedAlarm
-        val wasMuted = musicMuted
-        val hasTasks = alarm.tasks.isNotEmpty()
         challengeShown = false
         showAlarm(alarm, launchFullScreen = !fromQueue)
-
-        if (!fromQueue) {
-            signal.start(alarm.ringtoneUri, playMusic = !hasTasks)
-        } else if (hasTasks) {
-            signal.stopAudio()
-        } else if (wasMuted || previous?.ringtoneUri != alarm.ringtoneUri) {
-            signal.changeRingtone(alarm.ringtoneUri)
-        }
-        musicMuted = hasTasks
-        if (hasTasks) postponeMusic(alarm)
+        if (alarm.tasks.isEmpty()) signal.start(alarm.ringtoneUri) else postponeSignal()
     }
 
-    private fun postponeMusic(alarm: RingingAlarm) {
-        cancelMusicTimer()
-        if (!musicMuted) {
-            musicMuted = true
-            signal.stopAudio()
-        }
-        val resume = Runnable {
-            resumeMusic = null
-            if (RingingState.alarm.value == alarm) {
-                musicMuted = false
-                signal.changeRingtone(alarm.ringtoneUri)
-            }
-        }
-        resumeMusic = resume
-        handler.postDelayed(resume, CHALLENGE_INACTIVITY_MILLIS)
+    private fun postponeSignal() {
+        handler.removeCallbacks(resumeSignal)
+        // Keep the timer running even if Android only shows a notification on a sleeping device.
+        challengeWakeLock.acquire(CHALLENGE_INACTIVITY_MILLIS + 5_000L)
+        signal.stop()
+        handler.postDelayed(resumeSignal, CHALLENGE_INACTIVITY_MILLIS)
     }
 
-    private fun cancelMusicTimer() {
-        resumeMusic?.let(handler::removeCallbacks)
-        resumeMusic = null
+    private fun cancelSignalTimer() {
+        handler.removeCallbacks(resumeSignal)
+        releaseChallengeWakeLock()
+    }
+
+    private fun releaseChallengeWakeLock() {
+        if (challengeWakeLock.isHeld) challengeWakeLock.release()
     }
 
     private fun showAlarm(alarm: RingingAlarm, launchFullScreen: Boolean = true) {
