@@ -37,6 +37,11 @@
     <string name="task_memory">Memory</string>
     <string name="task_chase">Catch Me</string>
     <string name="task_selection">Choose how tasks are picked</string>
+    <string name="task_count">Number of tasks</string>
+    <string name="no_tasks">No tasks selected</string>
+    <string name="single_task">One task selected</string>
+    <string name="random_tasks">Picked at random each time</string>
+    <string name="apply">Apply</string>
     <string name="all_tasks">All selected tasks</string>
     <string name="random_task_count">%1$d of %2$d at random</string>
     <string name="task_open_settings">Settings for %1$s</string>

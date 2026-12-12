@@ -17,12 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.alarmnew.R
 import com.example.alarmnew.alarm.AlarmTask
@@ -50,11 +50,12 @@ import com.example.alarmnew.alarm.Direction
 import com.example.alarmnew.alarm.TaskDifficulty
 import com.example.alarmnew.ui.theme.alarmScreenColor
 import com.example.alarmnew.ui.theme.glassPanel
+import kotlin.math.roundToInt
 
 @Composable
 internal fun TaskSettingsEditor(settings: AlarmTaskSettings, onChange: (AlarmTaskSettings) -> Unit) {
     var openTask by rememberSaveable { mutableStateOf<AlarmTask?>(null) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var choosingCount by rememberSaveable { mutableStateOf(false) }
     val count = settings.selected.size
     val mode = taskModeText(settings.randomCount, count)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -63,22 +64,8 @@ internal fun TaskSettingsEditor(settings: AlarmTaskSettings, onChange: (AlarmTas
                 Text(stringResource(R.string.alarm_tasks), style = MaterialTheme.typography.titleLarge)
                 Text(mode, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Box {
-                MoreButton(stringResource(R.string.task_selection)) { menuOpen = true }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.all_tasks)) },
-                        onClick = { onChange(settings.copy(randomCount = null)); menuOpen = false },
-                        leadingIcon = { RadioButton(selected = settings.randomCount == null, onClick = null) },
-                    )
-                    for (chosen in 1 until count) {
-                        DropdownMenuItem(
-                            text = { Text(taskModeText(chosen, count)) },
-                            onClick = { onChange(settings.copy(randomCount = chosen)); menuOpen = false },
-                            leadingIcon = { RadioButton(selected = settings.randomCount == chosen, onClick = null) },
-                        )
-                    }
-                }
+            if (count >= 2) {
+                MoreButton(stringResource(R.string.task_selection)) { choosingCount = true }
             }
         }
         AlarmTask.entries.forEach { task ->
@@ -93,6 +80,12 @@ internal fun TaskSettingsEditor(settings: AlarmTaskSettings, onChange: (AlarmTas
             )
         }
     }
+    if (choosingCount && count >= 2) {
+        TaskCountDialog(count, settings.randomCount, onDismiss = { choosingCount = false }) { chosen ->
+            onChange(settings.copy(randomCount = chosen))
+            choosingCount = false
+        }
+    }
     openTask?.let { task ->
         TaskDetailsDialog(task, settings, onDismiss = { openTask = null }) {
             onChange(it)
@@ -102,9 +95,53 @@ internal fun TaskSettingsEditor(settings: AlarmTaskSettings, onChange: (AlarmTas
 }
 
 @Composable
-private fun taskModeText(chosen: Int?, available: Int): String =
-    if (chosen == null) stringResource(R.string.all_tasks)
-    else stringResource(R.string.random_task_count, chosen, available)
+private fun taskModeText(chosen: Int?, available: Int): String = when {
+    available == 0 -> stringResource(R.string.no_tasks)
+    available == 1 -> stringResource(R.string.single_task)
+    chosen == null -> stringResource(R.string.all_tasks)
+    else -> stringResource(R.string.random_task_count, chosen, available)
+}
+
+@Composable
+private fun TaskCountDialog(available: Int, randomCount: Int?, onDismiss: () -> Unit, onApply: (Int?) -> Unit) {
+    var count by rememberSaveable(available, randomCount) { mutableIntStateOf(randomCount ?: available) }
+    val chosen = count.takeIf { it < available }
+    val title = stringResource(R.string.task_count)
+    val mode = taskModeText(chosen, available)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    stringResource(R.string.task_progress, count, available),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(stringResource(if (chosen == null) R.string.all_tasks else R.string.random_tasks))
+                Slider(
+                    value = count.toFloat(),
+                    onValueChange = { count = it.roundToInt() },
+                    valueRange = 1f..available.toFloat(),
+                    steps = available - 2,
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = title
+                        stateDescription = mode
+                    },
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("1")
+                    Text(available.toString())
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = { TextButton(onClick = { onApply(chosen) }) { Text(stringResource(R.string.apply)) } },
+    )
+}
 
 @Composable
 private fun TaskCard(task: AlarmTask, settings: AlarmTaskSettings, onSettings: () -> Unit, onToggle: () -> Unit) {

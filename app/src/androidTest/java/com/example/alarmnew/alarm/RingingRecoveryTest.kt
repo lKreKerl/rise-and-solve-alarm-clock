@@ -74,7 +74,13 @@ class RingingRecoveryTest {
         assertFalse(requireNotNull(controller.repository.find(first.id)).enabled)
         assertTrue(requireNotNull(controller.repository.find(second.id)?.scheduledAtMillis) > trigger)
         if (manager.areNotificationsEnabled()) {
-            assertTrue(manager.activeNotifications.any { it.tag == "${first.id}/$trigger" })
+            // Android can return from notify() before the notification becomes visible.
+            val tag = "${first.id}/$trigger"
+            val deadline = SystemClock.elapsedRealtime() + 5_000
+            while (manager.activeNotifications.none { it.tag == tag } && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(50)
+            }
+            assertTrue("Missing notification $tag", manager.activeNotifications.any { it.tag == tag })
         }
     }
 

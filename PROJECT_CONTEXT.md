@@ -1,6 +1,6 @@
 # Rise & Solve Alarm Clock
 
-Kotlin, Jetpack Compose Material 3, модуль `app`, пакет `com.example.alarmnew`, minSdk 24, targetSdk 37. Версия 1.2.0 (`versionCode 4`). План в [ROADMAP.md](ROADMAP.md). К релизу прилагаются подписанный APK и `SHA256SUMS.txt`. Для обновлений нужен тот же ключ. Ключ и пароли хранятся вне Git.
+Kotlin, Jetpack Compose Material 3, модуль `app`, пакет `com.example.alarmnew`, minSdk 24, targetSdk 37. Версия 1.2.1 (`versionCode 5`). План в [ROADMAP.md](ROADMAP.md). К релизу прилагаются подписанный APK и `SHA256SUMS.txt`. Для обновлений нужен тот же ключ. Ключ и пароли хранятся вне Git.
 
 ## Поведение и код
 
@@ -9,7 +9,7 @@ Kotlin, Jetpack Compose Material 3, модуль `app`, пакет `com.example.
 - `alarm/AlarmController`, `AlarmScheduler`, `AlarmReceiver`. Точные сигналы, повторы, восстановление после загрузки, обновления и смены времени. Репозитории поддерживают Direct Boot.
 - `RingingService`, `RingingActivity`, `AlarmSignal`. С заданиями первые 15 секунд тихо. Касание или ввод останавливает звук и вибрацию и сбрасывает таймер. Через 15 секунд бездействия оба сигнала возвращаются. Без заданий оба включаются сразу.
 - `RingingStore` сохраняет очередь, выбор заданий и срок звонка для перезапуска сервиса. Автоотключение через 1, 5, 10 (по умолчанию), 15 или 30 минут. `MissedAlarms` сообщает о пропусках.
-- `AlarmTasks`, `ChallengeGames`, `Maze`, `ui/TaskSettingsEditor`, `RingingChallenges`, `ChallengeRounds`. 11 заданий с примерами, сложностью и повторами. Все или случайные N из M без дубликатов при каждом звонке. Арифметика, память и «Догони меня» используют старые поля, остальные — `options` по имени задания.
+- `AlarmTasks`, `ChallengeGames`, `Maze`, `ui/TaskSettingsEditor`, `RingingChallenges`, `ChallengeRounds`. 11 заданий с примерами, сложностью и повторами. Для двух и более заданий ползунок в меню «⋮» задаёт случайные N из M без дубликатов при каждом звонке. Максимум означает все задания. Арифметика, память и «Догони меня» используют старые поля, остальные — `options` по имени задания.
 - `ui/theme` поддерживает Material и Liquid Glass, акцент и светлую, тёмную или системную тему. Строки EN/RU в `res/values` и `values-ru`. Выбор языка приложения доступен с Android 13.
 
 ## Работа и проверка

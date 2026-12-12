@@ -36,6 +36,11 @@
     <string name="task_memory">Память</string>
     <string name="task_chase">Догони меня</string>
     <string name="task_selection">Режим запуска заданий</string>
+    <string name="task_count">Количество заданий</string>
+    <string name="no_tasks">Задания не выбраны</string>
+    <string name="single_task">Выбрано одно задание</string>
+    <string name="random_tasks">Случайно при каждом звонке</string>
+    <string name="apply">Применить</string>
     <string name="all_tasks">Все выбранные</string>
     <string name="random_task_count">%1$d из %2$d случайно</string>
     <string name="task_open_settings">Настроить задание «%1$s»</string>
